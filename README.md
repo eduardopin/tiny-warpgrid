@@ -8,10 +8,14 @@
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-f59e0b.svg)](./LICENSE)
 [![Built on cg-lab/warpgrid](https://img.shields.io/badge/Built%20on-cg--lab%2Fwarpgrid-22d3ee.svg)](https://github.com/cglab-public/warpgrid)
-[![ARMv8.0-A NEON](https://img.shields.io/badge/ARMv8.0--A%20NEON-13.8x%20Speedup-10b981.svg)](./docs/BENCHMARKS.md)
-[![Tool Accuracy](https://img.shields.io/badge/JSON%20Tool%20Accuracy-20%2F20%20(100%25)-10b981.svg)](./docs/BENCHMARKS.md)
+[![Upstream PR #184](https://img.shields.io/badge/Upstream%20PR-cglab--public%2Fwarpgrid%23184-38bdf8.svg)](https://github.com/cglab-public/warpgrid/pull/184)
+[![ARMv8.0-A NEON](https://img.shields.io/badge/ARMv8.0--A%20NEON-Up%20to%2025.9x%20Speedup-10b981.svg)](./docs/BENCHMARKS.md)
+[![Gemma-4 v4 Quality](https://img.shields.io/badge/Gemma--4%20v4%20Q6__K--PLE-6%2F6%20(100%25)-10b981.svg)](./docs/BENCHMARKS.md)
 [![Live Product Page](https://img.shields.io/badge/Website-GitHub%20Pages-0ea5e9.svg)](https://eduardopin.github.io/tiny-warpgrid/)
-[![Release v0.1.0](https://img.shields.io/badge/Download-v0.1.0%20Turnkey%20Pack-8b5cf6.svg)](https://github.com/eduardopin/tiny-warpgrid/releases/tag/v0.1.0)
+
+<br/>
+
+<img src="./docs/twitter-poster.png" alt="Tiny-WarpGrid — Bare-Metal Local AI & Autonomous Agent OS on $30 ARM64 Boards" width="100%" />
 
 **[🌐 Live Landing Page](https://eduardopin.github.io/tiny-warpgrid/)** · **[📦 Download Image & Models (v0.1.0)](https://github.com/eduardopin/tiny-warpgrid/releases/tag/v0.1.0)** · **[🚀 Upstream `cg-lab/warpgrid`](https://github.com/cglab-public/warpgrid)** · **[🦈 MAKO Harness](https://github.com/eduardopin/mako-harness)**
 
@@ -38,12 +42,12 @@ We took **CG/lab's bare-metal C++20 WarpGrid engine**, wrote hand-tuned **ARMv8.
 
 | Breakthrough | Measured on Real Silicon (KickPi K2B · 4× Cortex-A53 · 4 GB DDR3) | Impact |
 |---|---|---|
-| **ARMv8.0-A NEON Kernels** (`warpgrid-nocuda-neon`) | `0.28 tok/s` (scalar) → **`3.85 tok/s`** (`Llama-3.2-1B-PT-EN Q4_0` + `--spec-ngram`) | **13.8× faster** on 4.27 GB/s DDR3 |
-| **Kaggle Vocab-Pruned Gemma 4** (`262K → 58.8K`) | `1.36 tok/s` / `2.84 GB` → **`2.47 tok/s`** / **`1.44 GB`** (`-85%` LM Head: `104 ms → 15.6 ms`) | **+81.6% faster & -50% RAM** |
-| **Strict JSON-Schema Grammar** | 20 live PT-BR/EN home-agent prompts (`scripts/bench_dogfood.py`) | **`20/20` (100%)** JSON, Schema & Tool Accuracy |
-| **Prefix KV Cache Pinning** | Static system prompt + suffix timestamp across warm turns | **~20s saved** per turn · **0.1 MiB swap** |
-| **Turnkey Home Hub PWA + 10-Foot TV App** | Single Python stdlib server (`<256 MiB RAM`) + 14 deterministic tools | Works on phones, tablets, desktops & Google TV |
-| **Native `cg-lab/warpgrid` LAN Burst** | Auto-escalates >6K char prompts or complex reasoning to your GPU PC | **5 W idle** + **256K GPU power** on demand |
+| **ARMv8.0-A NEON V3 Kernels** (`cglab-public/warpgrid#184`) | `0.28 tok/s` (scalar) → **`4.84–4.96 tok/s`** pure / **`5.50–7.25 tok/s`** (`--spec-ngram --draft-k 4`, `Llama-3.2-1B-51K Q4_0`, `7.9 tok/s` prefill) | **17.3×–25.9× faster** on 4.27 GB/s DDR3 |
+| **Gemma-4 v4 Vocab-Pruned + `Q6_K`-PLE** (`262K → 57.4K`) | `1.36 tok/s` / `2.84 GB` → **`2.22–2.45 tok/s`** / **`1.51 GiB`** (`3.73 tok/s` prefill, **`6/6` (100%)** PT-BR/EN/Math/JSON bake-off vs `3/6` without `Q6_K`-PLE) | **+80% faster, -47% RAM & 6/6 quality** |
+| **Autonomous Agent OS (OpenBot + Rakazo)** | 4 Personas, SQLite FTS5 long-term memory, 24/7 Cron routines, Fail-Closed Policy Gateway + Approvals, LAN Sentinel, WOL, anti-SSRF URL reader & Zero-Port-Forward Telegram Bot | **22.2 MiB RAM** · Always-on personal AI OS |
+| **Strict JSON-Schema Grammar + Live Web RAG** | 20 live PT-BR/EN home-agent prompts + 3-source zero-API-key Web Search (`DuckDuckGo → Google News → Wikipedia`) | **`20/20` (100%)** JSON, Schema & Tool Accuracy |
+| **Home Hub PWA + 10-Foot TV App + Stereo Alexa BT** | Responsive PWA (`/`), Google TV Dashboard (`/tv`), Creality K2 Plus Guardian, BlueALSA `44.1 kHz` Stereo Echo Dot (`1.00×` Piper PT-BR voice) | Works on phones, TV, Echo Dot & Telegram |
+| **Native `cg-lab/warpgrid` LAN Burst** | Auto-escalates >6K char prompts or complex reasoning to your GPU PC | **3–5 W idle** + **256K GPU power** on demand |
 
 > If you believe **private Local AI should run on a $30 board in every home**, **⭐ Star this repository** and share your board benchmarks!
 
@@ -148,14 +152,15 @@ sudo bash scripts/flash_sdcard.sh /dev/sdX   # flashes image & pre-bundles Tiny-
 
 Hardware: **Allwinner H618** · 4× ARM Cortex-A53 @ 1.416 GHz (ARMv8.0-A, **NO** `dotprod`/`i8mm`) · 3.8 GiB DDR3 (`4.27 GB/s` 4-thread measured ceiling) · Armbian Debian 13 Trixie.
 
-| Model & Engine Variant | Active Bytes/tok | DDR3 Ceiling | Prefill | Decode tok/s | LM Head/tok | Result |
+| Model & Engine Variant | Active Bytes/tok | DDR3 Ceiling | Prefill | Decode tok/s | Quality (6-prompt K2B) | Result |
 |---|---:|---:|---:|---:|---:|---|
 | `Llama-3.2-1B-PT-EN` Scalar (`Q4_K_M`) | 800 MB | 5.34 tok/s | — | `0.28 tok/s` | — | Baseline |
-| `Llama-3.2-1B-PT-EN` ARM-NEON-V8 v1 (`Q4_K_M`) | 800 MB | 5.34 tok/s | 5.5 tok/s | `3.17–3.34 tok/s` | 250 ms | `+11.3×` |
-| **`Llama-3.2-1B-PT-EN` Pure `Q4_0` + `--spec-ngram`** | **695 MB** | **6.14 tok/s** | **5.5 tok/s** | **`3.67–3.85 tok/s`** | **~85 ms** | **🏆 WINNER (`+13.8×`)** |
-| `Gemma-4-E2B` Original (`Q4_0`, 262K vocab, 2.84 GB) | 1,505 MB | 2.84 tok/s | 2.8 tok/s | `1.36 tok/s` | 104.1 ms | Baseline |
-| `Gemma-4-E2B` ARM-NEON-V8 v2 (`Q4_0`, 262K vocab) | 1,505 MB | 2.84 tok/s | 3.3 tok/s | `1.96 tok/s` | 104.1 ms | `+44.1%` |
-| **`Gemma-4-E2B-PT-EN` Vocab-Pruned (`Q4_0`, 58.8K, 1.44 GB)** | **1,138 MB** | **3.75 tok/s** | **3.4 tok/s** | **`2.31–2.47 tok/s`** | **15.6 ms (`-85%`)** | **🏆 WINNER (`+81.6%`, `-50%` RAM)** |
+| `Llama-3.2-1B-PT-EN` ARM-NEON-V8 v1 (`Q4_K_M`) | 800 MB | 5.34 tok/s | 5.5 tok/s | `3.17–3.34 tok/s` | — | `+11.3×` |
+| **`Llama-3.2-1B-PT-EN-51K` NEON-V3 (`Q4_0`, 582 MiB)** | **582 MB** | **7.34 tok/s** | **7.9 tok/s** | **`4.84–4.96` pure / `5.50–7.25` spec** | **3.5 / 6** *(20/20 JSON)* | **⚡ SPEED WINNER (`+17.3×–25.9×`)** |
+| `Gemma-4-E2B` Original (`Q4_0`, 262K vocab, 2.84 GB) | 1,505 MB | 2.84 tok/s | 2.8 tok/s | `1.36 tok/s` | — | Baseline |
+| `Gemma-4-E2B-PT-EN v3` (`Q4_0`, 57.4K, no `Q6_K`-PLE) | 1,138 MB | 3.75 tok/s | 3.85 tok/s | `2.23 tok/s` | `3 / 6` ❌ | Hallucinates facts (4-bit PLE) |
+| `Gemma-4-E2B-PT-EN v4` (`Q4_K_M`, 57.4K, `Q6_K`-PLE) | 1,258 MB | 3.39 tok/s | 3.15 tok/s | `1.76 tok/s` | **`6 / 6` (100%)** | `-21%` slower than v4 `Q4_0` |
+| **`Gemma-4-E2B-PT-EN v4` (`Q4_0` + `Q6_K`-PLE, 1.51 GiB)** | **1,196 MB** | **3.57 tok/s** | **3.73 tok/s** | **`2.22–2.45 tok/s`** | **`6 / 6` (100%)** | **🏆 QUALITY WINNER (`+26%` vs `Q4_K_M`)** |
 
 > **Have a Raspberry Pi 5, Orange Pi 5, Radxa Rock 5B, or Banana Pi?** Those boards have 3–6× higher LPDDR4X/LPDDR5 bandwidth and Cortex-A76 cores — expect **10–25+ tok/s**! Run `make bench-dogfood` and open a **[Board Benchmark Report](https://github.com/eduardopin/tiny-warpgrid/issues/new?template=board_report.md)** so we can feature your board!
 
@@ -181,7 +186,7 @@ Test the entire router, JSON-schema grammar checker, Home Hub API, and integrati
 ```bash
 git clone https://github.com/eduardopin/tiny-warpgrid.git
 cd tiny-warpgrid
-make test           # 41 unit tests (Python stdlib only)
+make test           # 51 unit tests (Python stdlib only — Agent Router, Hub & Agent OS)
 make check-schema   # Validates 14 tools / 96 schema nodes for warpgrid-nocuda
 make demo           # Interactive offline tool-routing demo
 ```
