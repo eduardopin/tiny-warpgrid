@@ -453,7 +453,7 @@ class VoiceTTS:
             if Path(PIPER_BIN).is_file() and Path(PIPER_VOICE).is_file():
                 try:
                     subprocess.run(
-                        [str(PIPER_BIN), "--model", str(PIPER_VOICE), "--output_file", str(out_wav)],
+                        [str(PIPER_BIN), "--model", str(PIPER_VOICE), "--length_scale", "0.88", "--output_file", str(out_wav)],
                         input=clean.encode("utf-8"), check=True, timeout=35,
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                     )
@@ -486,8 +486,8 @@ class VoiceTTS:
         return out_wav, engine
 
     def _bluealsa_pcm_spec(self, bt_mac: str) -> tuple[int, int]:
-        """Query exact negotiated BlueALSA A2DP (sample_rate, channels) for bt_mac; fallback (44100, 1)."""
-        rate, ch = 44100, 1
+        """Query exact negotiated BlueALSA A2DP (sample_rate, channels) for bt_mac; fallback (44100, 2) Stereo."""
+        rate, ch = 44100, 2
         if not shutil.which("bluealsa-cli"):
             return rate, ch
         mac_u = bt_mac.upper().replace(":", "_")
@@ -540,7 +540,7 @@ class VoiceTTS:
             try:
                 rate, ch = self._bluealsa_pcm_spec(bt_mac)
                 bt_wav = self._prepare_bt_wav(src, rate, ch)
-                dev = f"plug:bluealsa:DEV={bt_mac.upper()},PROFILE=a2dp"
+                dev = f"bluealsa:DEV={bt_mac.upper()},PROFILE=a2dp"
                 # 500ms buffer / 100ms period prevents ALSA underruns (slow/stuttery audio) under heavy LLM CPU load!
                 subprocess.Popen(
                     ["aplay", "-q", "-D", dev, "--buffer-time=500000", "--period-time=100000", str(bt_wav)],

@@ -36,6 +36,7 @@ for cand in (REPO / "agent", HERE / "agent"):
 sys.path.insert(0, str(HERE))
 
 import integrations as integ  # noqa: E402
+import agent_os  # noqa: E402
 import router  # noqa: E402
 
 STATIC_DIR = HERE / "static"
@@ -45,8 +46,13 @@ SERVICE_FILE = Path("/etc/systemd/system/warpgrid-edge.service")
 MODELS_DIR = Path(os.environ.get("WG_MODELS_DIR", "/opt/warpgrid-edge/models"))
 
 MODELS = {
+    "llama-3.2-1b-pt-en-48k-q4km": {
+        "label": "Llama-3.2-1B-PT-EN 51K Q4_K_M (643 MB · Alta Precisao PT/EN)",
+        "file": "Llama-3.2-1B-PT-EN-48K-Q4_K_M.gguf",
+        "max_seq": 4096,
+    },
     "llama-3.2-1b-pt-en-48k": {
-        "label": "Llama-3.2-1B-PT-EN 51K Podado (582 MB · Zero Perda · Mais Rapido)",
+        "label": "Llama-3.2-1B-PT-EN 51K Q4_0 (582 MB · Max Velocidade)",
         "file": "Llama-3.2-1B-PT-EN-48K-Q4_0.gguf",
         "max_seq": 4096,
     },
@@ -69,6 +75,24 @@ MODELS = {
 
 TTS = integ.VoiceTTS()
 GUARDIAN_STATE: dict[str, Any] = {"last_printer_state": "", "last_filename": "", "last_alert": "", "checks": 0}
+AGENT_OS = agent_os.AgentOSStore()
+AGENT_DAEMON: agent_os.AgentOSDaemon | None = None
+
+
+def run_lan_watch() -> dict[str, Any]:
+    cfg = integ.load_devices_config()
+    ch = AGENT_OS.get_channels_config(redact_secrets=True)
+    targets: list[dict[str, Any]] = []
+    if cfg.get("k2plus_ip"):
+        targets.append({"name": "Creality K2 Plus", "ip": cfg["k2plus_ip"], "port": int(cfg.get("k2plus_port", 7125))})
+    if cfg.get("tcl_tv_ip"):
+        targets.append({"name": cfg.get("tcl_tv_name") or "TCL Google TV", "ip": cfg["tcl_tv_ip"], "port": 8009})
+    targets.append({"name": "Alexa Echo Dot", "ip": "192.168.0.11", "port": 0})
+    targets.append({"name": "Roteador Gateway", "ip": "192.168.0.1", "port": 0})
+    for hname, hinfo in (ch.get("wol_hosts") or {}).items():
+        if isinstance(hinfo, dict) and hinfo.get("ip"):
+            targets.append({"name": hname, "ip": hinfo["ip"], "port": int(hinfo.get("port") or 0)})
+    return agent_os.check_lan_targets(targets)
 
 
 def read_k2b_stats() -> dict[str, Any]:
@@ -306,9 +330,44 @@ def handle_chat_request(text: str, mode: str, speak_target: str, port: int) -> d
     low = text.lower()
     tv = integ.TCLGoogleTVClient(cfg.get("tcl_tv_ip", ""), int(cfg.get("tcl_overlay_port", 5001)))
 
-    # Fast, direct smart-integration triggers (instant latency + real live control!)
+    # Fast, direct smart-integration & OpenBot/Rakazo Agent OS triggers (instant latency + real live control!)
     result: dict[str, Any] | None = None
-    if any(k in low for k in ("toca ", "coloca ", "poe ", "bota ")) and any(k in low for k in ("youtube", "na tv", "video", "musica", "lofi", "jazz")):
+    if text.startswith("__SPEAK__:"):
+        result = {"ok": True, "route": "announce", "say": text.split(":", 1)[1].strip()}
+    elif re.match(r"^(lembra que|guarda na memoria|salva na memoria|anota que)\s+", low):
+        fact = re.sub(r"^(lembra que|guarda na memoria|salva na memoria|anota que)\s+", "", text, flags=re.I).strip()
+        result = {"route": "agent_memory_save", **AGENT_OS.add_memory(fact, persona_id="pessoal", tags="voz")}
+    elif any(k in low for k in ("o que voce lembra", "o que você lembra", "o que tem na memoria", "minhas memorias", "guardei na memoria", "salvei na memoria", "na memoria")):
+        q = re.sub(r".*(sobre|de)\s+", "", text, flags=re.I).strip() if ("sobre" in low or " de " in low) else re.sub(r"\b(qual|que|eu|guardei|salvei|na|memoria|minhas|memorias|o|tem|voce|lembra)\b", " ", low).strip()
+        mems = AGENT_OS.search_memories(q, limit=5)
+        say = "Na sua memoria: " + "; ".join(m["content"] for m in mems) if mems else "Ainda nao tenho nada salvo na memoria sobre isso."
+        result = {"ok": True, "route": "agent_memory_recall", "memories": mems, "say": say}
+    elif re.search(r"https?://\S+", text):
+        m_url = re.search(r"(https?://\S+)", text)
+        url = m_url.group(1) if m_url else ""
+        gate = AGENT_OS.check_policy("web_fetch", "chat", {"url": url})
+        if not gate["allowed"]:
+            result = {"ok": False, "route": "policy_blocked", **gate}
+        else:
+            fetched = agent_os.web_fetch_readable(url, max_chars=1600)
+            result = {"route": "web_fetch", **fetched}
+    elif any(k in low for k in ("acorda o pc", "acordar o pc", "liga o computador", "ligar o pc", "wake on lan")):
+        ch = AGENT_OS.get_channels_config(redact_secrets=True)
+        wol_hosts = ch.get("wol_hosts") or {}
+        target_mac = ""
+        target_name = ""
+        for hname, hinfo in wol_hosts.items():
+            if hname.lower() in low or not target_mac:
+                target_name = hname
+                target_mac = hinfo.get("mac", "") if isinstance(hinfo, dict) else str(hinfo)
+        if not target_mac:
+            result = {"ok": False, "route": "wol", "say": "Nenhum PC configurado para Wake-on-LAN ainda (adicione o MAC no painel Agent OS)."}
+        else:
+            gate = AGENT_OS.check_policy("wol_wake", "chat", {"host": target_name, "mac": target_mac})
+            result = {"ok": False, "route": "policy_blocked", **gate} if not gate["allowed"] else {"route": "wol", **agent_os.send_wake_on_lan(target_mac)}
+    elif any(k in low for k in ("quem esta na rede", "status da rede", "vigia de rede", "dispositivos online")):
+        result = {"route": "lan_sentinel", **run_lan_watch()}
+    elif any(k in low for k in ("toca ", "coloca ", "poe ", "bota ")) and any(k in low for k in ("youtube", "na tv", "video", "musica", "lofi", "jazz")):
         q = re.sub(r"\b(toca|coloca|poe|bota|no youtube|na tv|um video de|uma musica de)\b", "", low).strip()
         result = {"route": "youtube_cast", **tv.cast_youtube(q or text)}
     elif any(k in low for k in ("abrir painel na tv", "mostra a k2 plus na tv", "modo oficina")):
@@ -387,11 +446,16 @@ def handle_chat_request(text: str, mode: str, speak_target: str, port: int) -> d
     if result is None:
         if mode == "chat":
             active = detect_active_model()
+            recalled = AGENT_OS.search_memories(text, limit=2)
+            user_content = text
+            if recalled and any(len(w) >= 4 and w.lower() in " ".join(m["content"].lower() for m in recalled) for w in text.split()):
+                mem_ctx = "; ".join(m["content"] for m in recalled)
+                user_content = f"Memoria pessoal relevante: {mem_ctx}\nPergunta: {text}"
             payload: dict[str, Any] = {
                 "model": active if active != "offline" else "llama-3.2-1b-pt-en-48k",
                 "messages": [
                     {"role": "system", "content": CHAT_SYSTEM_PROMPT},
-                    {"role": "user", "content": text},
+                    {"role": "user", "content": user_content},
                 ],
                 "max_tokens": 96,
                 "temperature": 0.25,
@@ -627,6 +691,19 @@ class HubHandler(BaseHTTPRequestHandler):
         if path == "/api/k2plus/status":
             cfg = integ.load_devices_config()
             return self._send_json(integ.CrealityK2Client(cfg.get("k2plus_ip", ""), int(cfg.get("k2plus_port", 7125))).status())
+        if path == "/api/os/overview":
+            return self._send_json({
+                "ok": True,
+                "personas": AGENT_OS.list_personas(),
+                "memories": AGENT_OS.search_memories("", limit=20),
+                "routines": AGENT_OS.list_routines(),
+                "policies": AGENT_OS.list_policies(),
+                "approvals": AGENT_OS.list_approvals(limit=15),
+                "audit": AGENT_OS.list_audit(limit=25),
+                "channels": AGENT_OS.get_channels_config(redact_secrets=True),
+            })
+        if path == "/api/os/tools/lan":
+            return self._send_json(run_lan_watch())
         if path == "/api/k2plus/snapshot":
             cfg = integ.load_devices_config()
             jpg, info = integ.CrealityK2Client(cfg.get("k2plus_ip", ""), int(cfg.get("k2plus_port", 7125))).snapshot()
@@ -745,16 +822,74 @@ class HubHandler(BaseHTTPRequestHandler):
             return self._send_json(switch_active_model(body.get("model", "")))
         if path == "/api/search":
             return self._send_json(integ.web_search(body.get("query", "")))
+        # --- OpenBot + Rakazo Agent OS APIs ---
+        if path == "/api/os/personas":
+            return self._send_json(AGENT_OS.upsert_persona(
+                body.get("id", ""), body.get("name", ""), body.get("role", ""),
+                body.get("system_prompt", ""), body.get("channels", "hub,alexa,telegram"),
+            ))
+        if path == "/api/os/memory":
+            if body.get("delete_id"):
+                return self._send_json(AGENT_OS.delete_memory(int(body["delete_id"])))
+            return self._send_json(AGENT_OS.add_memory(body.get("content", ""), body.get("persona_id", "pessoal"), body.get("tags", "")))
+        if path == "/api/os/routines":
+            return self._send_json(AGENT_OS.upsert_routine(
+                body.get("id", ""), body.get("name", ""), body.get("persona_id", "casa"),
+                body.get("schedule_type", "interval_min"), str(body.get("schedule_value", "60")),
+                body.get("action_type", "custom_prompt"), body.get("payload") or {}, bool(body.get("enabled", True)),
+            ))
+        if path == "/api/os/routines/toggle":
+            return self._send_json(AGENT_OS.toggle_routine(body.get("id", ""), bool(body.get("enabled", False))))
+        if path == "/api/os/routines/run":
+            if AGENT_DAEMON is None:
+                return self._send_json({"ok": False, "say": "Agent daemon nao iniciado."})
+            return self._send_json(AGENT_DAEMON.execute_routine(body.get("id", ""), actor="owner_ui"))
+        if path == "/api/os/policy":
+            return self._send_json(AGENT_OS.set_policy(body.get("action", ""), body.get("decision", "")))
+        if path == "/api/os/approvals/resolve":
+            res = AGENT_OS.resolve_approval(int(body.get("id", 0)), bool(body.get("approve", False)))
+            if res.get("ok") and res.get("status") == "approved" and res.get("action") == "k2plus_pause":
+                k2 = integ.CrealityK2Client(cfg.get("k2plus_ip", ""), int(cfg.get("k2plus_port", 7125)))
+                res["executed"] = k2.pause("aprovado no Policy Gateway")
+            return self._send_json(res)
+        if path == "/api/os/channels":
+            if "telegram_bot_token" in body and body["telegram_bot_token"]:
+                AGENT_OS.set_setting("telegram_bot_token", str(body["telegram_bot_token"]).strip())
+            if "telegram_allowed_chat_ids" in body:
+                AGENT_OS.set_setting("telegram_allowed_chat_ids", str(body["telegram_allowed_chat_ids"]).strip())
+            if "webhook_url" in body:
+                AGENT_OS.set_setting("webhook_url", str(body["webhook_url"]).strip())
+            if "wol_hosts" in body and isinstance(body["wol_hosts"], dict):
+                AGENT_OS.set_setting("wol_hosts_json", json.dumps(body["wol_hosts"], ensure_ascii=False))
+            AGENT_OS.audit("owner", "channels_update", "allow", "updated Telegram/Webhook/WOL config")
+            return self._send_json({"ok": True, "channels": AGENT_OS.get_channels_config(redact_secrets=True), "say": "Canais Agent OS salvos!"})
+        if path == "/api/os/tools/fetch":
+            gate = AGENT_OS.check_policy("web_fetch", "owner_ui", {"url": body.get("url", "")})
+            return self._send_json(gate if not gate["allowed"] else agent_os.web_fetch_readable(body.get("url", "")))
+        if path == "/api/os/tools/wol":
+            gate = AGENT_OS.check_policy("wol_wake", "owner_ui", {"mac": body.get("mac", "")})
+            return self._send_json(gate if not gate["allowed"] else agent_os.send_wake_on_lan(body.get("mac", "")))
+        if path == "/api/os/tools/sandbox":
+            argv = body.get("argv") if isinstance(body.get("argv"), list) else str(body.get("cmd", "")).split()
+            gate = AGENT_OS.check_policy("sandbox_cmd", "owner_ui", {"argv": argv})
+            return self._send_json(gate if not gate["allowed"] else agent_os.run_sandbox_command(argv))
         return self._send_json({"ok": False, "say": f"Rota desconhecida: {path}"}, status=404)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="WarpGrid Edge Home Hub V2 (KickPi K2B)")
+    global AGENT_DAEMON
+    ap = argparse.ArgumentParser(description="Tiny-WarpGrid Home Hub & Agent OS (KickPi K2B)")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8080)
     args = ap.parse_args()
     HubHandler.server_port = args.port
     start_k2_guardian_thread(args.port)
+    AGENT_DAEMON = agent_os.AgentOSDaemon(
+        AGENT_OS,
+        on_chat=lambda txt, mode, spk: handle_chat_request(txt, mode, spk, args.port),
+        on_lan_watch=run_lan_watch,
+    )
+    AGENT_DAEMON.start()
     srv = ThreadingHTTPServer((args.host, args.port), HubHandler)
     sys.stderr.write(f"[warpgrid-hub] Listening on http://{args.host}:{args.port} (Control: / | TV App: /tv | Edge: {EDGE_URL})\n")
     try:

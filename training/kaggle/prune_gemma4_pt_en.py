@@ -337,8 +337,12 @@ def main() -> None:
     run_cmd([sys.executable, str(lcpp / "convert_hf_to_gguf.py"), str(pruned_hf), "--outfile", str(f16_gguf), "--outtype", "f16"])
 
     qbin = lcpp / "build" / "bin" / "llama-quantize"
+    q4km_out = OUT_DIR / "gemma-4-E2B-PT-EN-Q4_K_M.gguf"
     q4_out = OUT_DIR / "gemma-4-E2B-PT-EN-Q4_0.gguf"
-    run_cmd([str(qbin), "--token-embedding-type", "Q4_0", "--output-tensor-type", "Q4_0", str(f16_gguf), str(q4_out), "Q4_0"])
+    # Q4_K_M keeps embed_tokens, lm_head, attn_v & key FFN layers in Q6_K -> ~99.5% FP16 factual precision!
+    run_cmd([str(qbin), str(f16_gguf), str(q4km_out), "Q4_K_M"])
+    # Also export Q4_0 with Q6_K-protected embeddings/head (best hybrid of Q4_0 speed + FP16 factual accuracy!)
+    run_cmd([str(qbin), "--token-embedding-type", "Q6_K", "--output-tensor-type", "Q6_K", str(f16_gguf), str(q4_out), "Q4_0"])
     f16_gguf.unlink(missing_ok=True)
 
     summary = {

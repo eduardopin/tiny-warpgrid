@@ -126,6 +126,26 @@
       text-decoration: none; font-size: .82rem; font-weight: 600; color: var(--accent);
       padding: 7px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
     }
+
+    /* Agent OS Command Deck (OpenBot + Rakazo) */
+    .os-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .os-tabs button.active { background: var(--accent); color: #05131F; border-color: var(--accent); }
+    .os-pane { display: none; flex-direction: column; gap: 10px; }
+    .os-pane.active { display: flex; }
+    .os-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+    .os-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    }
+    .os-item-main { flex: 1; min-width: 220px; }
+    .os-item-main b { font-size: .88rem; }
+    .os-item-main .sub { font-size: .76rem; color: var(--muted); display: block; margin-top: 2px; }
+    .badge { font-size: .7rem; padding: 2px 7px; border-radius: 999px; font-weight: 700; text-transform: uppercase; }
+    .badge.allow { background: rgba(34,197,94,.16); color: #86EFAC; border: 1px solid rgba(34,197,94,.4); }
+    .badge.require_approval { background: rgba(245,158,11,.16); color: #FCD34D; border: 1px solid rgba(245,158,11,.4); }
+    .badge.deny { background: rgba(239,68,68,.16); color: #FCA5A5; border: 1px solid rgba(239,68,68,.4); }
+    .os-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 780px) { .os-grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -140,7 +160,8 @@
     </div>
     <div class="chips">
       <select id="model-select" title="Modelo local no KickPi K2B">
-        <option value="llama-3.2-1b-pt-en-48k">Llama-3.2-1B-PT-EN 51K Podado (582 MB)</option>
+        <option value="llama-3.2-1b-pt-en-48k-q4km">Llama-3.2-1B-PT-EN 51K Q4_K_M (643 MB · Alta Precisao)</option>
+        <option value="llama-3.2-1b-pt-en-48k">Llama-3.2-1B-PT-EN 51K Q4_0 (582 MB · Max Velocidade)</option>
         <option value="llama-3.2-1b-pt-en">Llama-3.2-1B-PT-EN Q4_0 Turbo (671 MB)</option>
         <option value="gemma-4-e2b-pt-en">Gemma-4-E2B-PT-EN Podado (1.4 GB)</option>
         <option value="gemma-4-e2b">Gemma-4-E2B Original (2.7 GB)</option>
@@ -173,11 +194,11 @@
               <option value="agent">Modo Agente (Acoes)</option>
               <option value="chat">Modo Conversa</option>
             </select>
-            <select id="speak-target">
-              <option value="browser">Voz: Celular/Navegador</option>
-              <option value="tcl_tv">Voz: TV TCL (Cast)</option>
-              <option value="alexa_bt">Voz: Alexa Bluetooth</option>
-              <option value="none">Silencioso</option>
+            <select id="speak-target" title="Onde a IA vai falar a resposta">
+              <option value="alexa_bt" selected>🔊 Voz: Alexa Bluetooth</option>
+              <option value="tcl_tv">📺 Voz: TV TCL (Cast)</option>
+              <option value="browser">📱 Voz: Celular/Navegador</option>
+              <option value="none">🔇 Silencioso</option>
             </select>
           </div>
         </div>
@@ -195,6 +216,7 @@
           <button onclick="quickAsk('Abrir painel na TV')">Painel na TV</button>
           <button onclick="quickAsk('O que tem na lista de compras?')">Compras</button>
           <button onclick="quickAsk('Pesquisa cotacao do dolar hoje')">Dolar (Web)</button>
+          <button onclick="quickAsk('Quem esta na rede agora?')">Vigia LAN</button>
         </div>
 
         <div class="composer">
@@ -330,6 +352,116 @@
       </div>
     </section>
   </main>
+
+  <!-- OpenBot + Rakazo Autonomous Agent OS Command Deck -->
+  <section class="card" id="agent-os-card">
+    <div class="card-h">
+      <h2>🧠 Agent OS Autonomo (OpenBot + Rakazo · 24/7 no KickPi K2B)</h2>
+      <div class="chips">
+        <span class="chip" id="os-tg-chip">Telegram: Off</span>
+        <span class="chip" id="os-appr-chip">Aprovacoes: 0</span>
+        <button onclick="refreshAgentOS(this)">Atualizar OS</button>
+      </div>
+    </div>
+
+    <div class="os-tabs">
+      <button class="active" onclick="showOsTab('routines', this)">⏱️ Rotinas 24/7</button>
+      <button onclick="showOsTab('memory', this)">🗂️ Personas & Memoria FTS5</button>
+      <button onclick="showOsTab('channels', this)">📱 Telegram / Webhook / WOL & LAN</button>
+      <button onclick="showOsTab('policy', this)">🛡️ Policy Gateway & Auditoria</button>
+    </div>
+
+    <!-- Tab 1: Always-On Routines / Cron -->
+    <div class="os-pane active" id="os-pane-routines">
+      <div class="muted">Rotinas autonomas rodando em background no KickPi K2B (3W). Ative com 1 clique ou dispare agora para testar.</div>
+      <div class="os-list" id="os-routines-list"><div class="muted">Carregando rotinas...</div></div>
+      <div class="row" style="border-top:1px solid var(--border);padding-top:10px">
+        <input id="rt-name" placeholder="Nova rotina (ex: Alerta Bitcoin)" />
+        <select id="rt-sched-type" style="max-width:140px">
+          <option value="interval_min">A cada (min)</option>
+          <option value="daily">Diario (HH:MM)</option>
+        </select>
+        <input id="rt-sched-val" placeholder="60 ou 08:00" style="max-width:110px" />
+        <input id="rt-query" placeholder="Prompt ou pesquisa (ex: cotacao bitcoin hoje)" />
+        <button class="primary" onclick="addRoutine(this)">+ Criar Rotina</button>
+      </div>
+    </div>
+
+    <!-- Tab 2: Personas & Long-Term FTS5 Memory -->
+    <div class="os-pane" id="os-pane-memory">
+      <div class="os-grid-2">
+        <div>
+          <div class="muted" style="margin-bottom:6px"><b>Personas persistentes</b> (especialistas locais):</div>
+          <div class="os-list" id="os-personas-list"></div>
+        </div>
+        <div>
+          <div class="muted" style="margin-bottom:6px"><b>Memoria de Longo Prazo (SQLite FTS5)</b> — lembrada automaticamente no chat:</div>
+          <div class="row" style="margin-bottom:8px">
+            <select id="mem-persona" style="max-width:130px">
+              <option value="pessoal">Pessoal</option>
+              <option value="casa">Casa</option>
+              <option value="mercado">Mercado</option>
+              <option value="vigia">Vigia</option>
+            </select>
+            <input id="mem-text" placeholder="Ex: Meu Wi-Fi visitas e Casa123 / Uso PLA branco 210C..." onkeydown="if(event.key==='Enter')saveMemory()" />
+            <button class="primary" onclick="saveMemory(this)">Guardar</button>
+          </div>
+          <div class="os-list" id="os-memory-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Zero-Port-Forward Telegram, Webhook, Wake-on-LAN, URL Reader & LAN Sentinel -->
+    <div class="os-pane" id="os-pane-channels">
+      <div class="os-grid-2">
+        <div class="stat">
+          <span>📱 Bot Telegram (Zero Port-Forward · fale com o K2B da rua!)</span>
+          <div class="row" style="margin-top:8px">
+            <input id="tg-token" type="password" placeholder="Token do @BotFather (ex: 123456:ABC...)" />
+          </div>
+          <div class="row" style="margin-top:6px">
+            <input id="tg-chats" placeholder="Chat IDs permitidos (vazio = auto-trava no 1º dono)" />
+          </div>
+          <div class="row" style="margin-top:6px">
+            <input id="os-webhook" placeholder="Webhook Push opcional (ntfy.sh ou Discord URL)" />
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="primary" onclick="saveChannels(this)">Salvar Canais</button>
+            <span class="muted" id="tg-status-txt">Nao configurado</span>
+          </div>
+        </div>
+
+        <div class="stat">
+          <span>🌐 Agent Computer: Vigia LAN, Leitor de URL & Wake-on-LAN</span>
+          <div class="row" style="margin-top:8px">
+            <button class="green" onclick="runLanSentinel(this)">📡 Varrer LAN Agora</button>
+            <input id="wol-mac" placeholder="MAC p/ Wake-on-LAN (AA:BB:CC:DD:EE:FF)" />
+            <button onclick="sendWol(this)">⚡ Acordar PC</button>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <input id="fetch-url" placeholder="https://... (ler e extrair texto de pagina)" />
+            <button onclick="fetchUrl(this)">📄 Ler URL</button>
+          </div>
+          <div class="muted" id="os-tool-output" style="margin-top:8px;white-space:pre-wrap">Clique em Varrer LAN para ver dispositivos online + temperatura do K2B.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Fail-Closed Policy Gateway, Approvals & Audit Log -->
+    <div class="os-pane" id="os-pane-policy">
+      <div class="os-grid-2">
+        <div>
+          <div class="muted" style="margin-bottom:6px"><b>Regras Fail-Closed (OpenBot Policy Gateway)</b>:</div>
+          <div class="os-list" id="os-policies-list"></div>
+        </div>
+        <div>
+          <div class="muted" style="margin-bottom:6px"><b>Fila de Aprovacoes & Log de Auditoria</b>:</div>
+          <div class="os-list" id="os-approvals-list" style="margin-bottom:8px"></div>
+          <div class="os-list" id="os-audit-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <div id="toast"></div>
@@ -636,7 +768,186 @@
     });
   }
 
-  refreshStatus(); refreshTvStatus(); loadWeather(); setInterval(refreshStatus, 15000);
+  // --- OpenBot + Rakazo Agent OS Command Deck ---
+  function showOsTab(tab, btn) {
+    document.querySelectorAll('.os-tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.os-pane').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const pane = $('os-pane-' + tab);
+    if (pane) pane.classList.add('active');
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  async function refreshAgentOS(btn=null) {
+    await withBtn(btn, async () => {
+      const d = await api('/api/os/overview');
+      if (!d.ok) return;
+      const ch = d.channels || {};
+      $('os-tg-chip').textContent = ch.telegram_configured ? 'Telegram: ON ✓' : 'Telegram: Off';
+      $('os-tg-chip').className = 'chip' + (ch.telegram_configured ? ' ok' : '');
+      const pendingAppr = (d.approvals || []).filter(a => a.status === 'pending');
+      $('os-appr-chip').textContent = `Aprovacoes: ${pendingAppr.length}`;
+      $('os-appr-chip').className = 'chip' + (pendingAppr.length ? '' : ' ok');
+
+      if (!$('tg-chats').matches(':focus')) $('tg-chats').value = ch.telegram_allowed_chat_ids || '';
+      if (!$('os-webhook').matches(':focus')) $('os-webhook').value = ch.webhook_url || '';
+      $('tg-status-txt').textContent = ch.telegram_configured ? `Ativo (${ch.telegram_token_masked})` : 'Cole o token do @BotFather e clique em Salvar.';
+
+      $('os-routines-list').innerHTML = (d.routines || []).map(r => `
+        <div class="os-item">
+          <div class="os-item-main">
+            <b>${esc(r.name)}</b> <span class="badge ${r.enabled ? 'allow' : 'require_approval'}">${r.enabled ? 'ON' : 'OFF'}</span>
+            <span class="sub">Agente: ${esc(r.persona_id)} · ${r.schedule_type === 'daily' ? 'Todo dia ' + esc(r.schedule_value) : 'A cada ' + esc(r.schedule_value) + ' min'} ${r.last_status ? '· Ultima: ' + esc(r.last_status) : ''}</span>
+            ${r.last_output ? `<span class="sub" style="color:var(--text)">↳ ${esc(r.last_output.slice(0, 140))}</span>` : ''}
+          </div>
+          <div class="row">
+            <button class="${r.enabled ? '' : 'green'}" onclick="toggleRoutine('${esc(r.id)}', ${!r.enabled}, this)">${r.enabled ? 'Pausar' : 'Ativar'}</button>
+            <button class="primary" onclick="runRoutineNow('${esc(r.id)}', this)">▶ Rodar</button>
+          </div>
+        </div>`).join('') || '<div class="muted">Nenhuma rotina cadastrada.</div>';
+
+      $('os-personas-list').innerHTML = (d.personas || []).map(p => `
+        <div class="os-item">
+          <div class="os-item-main">
+            <b>${esc(p.name)}</b> <span class="muted">(@${esc(p.id)})</span>
+            <span class="sub">${esc(p.role)}</span>
+          </div>
+        </div>`).join('');
+
+      $('os-memory-list').innerHTML = (d.memories || []).map(m => `
+        <div class="os-item">
+          <div class="os-item-main">
+            <b>[${esc(m.persona_id)}]</b> ${esc(m.content)}
+          </div>
+          <button class="danger" style="padding:4px 8px;font-size:.75rem" onclick="delMemory(${m.id}, this)">✕</button>
+        </div>`).join('') || '<div class="muted">Nenhuma memoria gravada ainda. Diga no chat "Lembra que ..." ou salve acima.</div>';
+
+      const pols = d.policies || {};
+      $('os-policies-list').innerHTML = Object.keys(pols).map(act => `
+        <div class="os-item">
+          <div class="os-item-main"><b>${esc(act)}</b> <span class="badge ${esc(pols[act])}">${esc(pols[act])}</span></div>
+          <select onchange="updatePolicy('${esc(act)}', this.value)">
+            <option value="allow" ${pols[act]==='allow'?'selected':''}>allow</option>
+            <option value="require_approval" ${pols[act]==='require_approval'?'selected':''}>require_approval</option>
+            <option value="deny" ${pols[act]==='deny'?'selected':''}>deny</option>
+          </select>
+        </div>`).join('');
+
+      $('os-approvals-list').innerHTML = pendingAppr.map(a => `
+        <div class="os-item">
+          <div class="os-item-main"><b>#${a.id} ${esc(a.action)}</b> <span class="sub">por ${esc(a.actor)} · ${esc(a.args_json)}</span></div>
+          <div class="row">
+            <button class="green" onclick="resolveApproval(${a.id}, true, this)">✓ Aprovar</button>
+            <button class="danger" onclick="resolveApproval(${a.id}, false, this)">✕ Negar</button>
+          </div>
+        </div>`).join('') || '<div class="muted">Nenhuma aprovacao pendente.</div>';
+
+      $('os-audit-list').innerHTML = (d.audit || []).slice(0, 12).map(a => `
+        <div class="os-item" style="padding:6px 10px">
+          <div class="os-item-main">
+            <span class="badge ${esc(a.decision)}">${esc(a.decision)}</span> <b>${esc(a.action)}</b> <span class="muted">(${esc(a.actor)})</span>
+            <span class="sub">${esc(a.summary)}</span>
+          </div>
+        </div>`).join('') || '<div class="muted">Sem eventos ainda.</div>';
+    });
+  }
+
+  async function toggleRoutine(id, enabled, btn) {
+    await withBtn(btn, async () => {
+      const r = await api('/api/os/routines/toggle', 'POST', { id, enabled });
+      toast(r.ok ? `Rotina ${id}: ${enabled ? 'ATIVADA' : 'pausada'}` : (r.say || 'Erro'), !r.ok);
+      refreshAgentOS();
+    });
+  }
+  async function runRoutineNow(id, btn) {
+    await withBtn(btn, async () => {
+      toast(`Executando rotina ${id}...`);
+      const r = await api('/api/os/routines/run', 'POST', { id });
+      toast(r.say || 'Concluida', !r.ok);
+      addMsg('bot', r.say || JSON.stringify(r), 'rotina:' + id);
+      refreshAgentOS();
+    });
+  }
+  async function addRoutine(btn) {
+    const name = $('rt-name').value.trim(), val = $('rt-sched-val').value.trim(), q = $('rt-query').value.trim();
+    if (!name || !val || !q) { toast('Preencha nome, agenda e prompt/pesquisa.', true); return; }
+    await withBtn(btn, async () => {
+      const r = await api('/api/os/routines', 'POST', {
+        name, persona_id: 'mercado', schedule_type: $('rt-sched-type').value, schedule_value: val,
+        action_type: 'web_watch', payload: { query: q, speak: 'none', notify_telegram: true }, enabled: true,
+      });
+      toast(r.ok ? `Rotina "${name}" criada!` : (r.say || 'Erro'), !r.ok);
+      $('rt-name').value = ''; $('rt-query').value = '';
+      refreshAgentOS();
+    });
+  }
+  async function saveMemory(btn=null) {
+    const txt = $('mem-text').value.trim();
+    if (!txt) return;
+    await withBtn(btn, async () => {
+      const r = await api('/api/os/memory', 'POST', { content: txt, persona_id: $('mem-persona').value });
+      toast(r.say || 'Salvo!', !r.ok); $('mem-text').value = ''; refreshAgentOS();
+    });
+  }
+  async function delMemory(id, btn) {
+    await withBtn(btn, async () => { await api('/api/os/memory', 'POST', { delete_id: id }); toast('Memoria removida.'); refreshAgentOS(); });
+  }
+  async function saveChannels(btn) {
+    await withBtn(btn, async () => {
+      const body = {
+        telegram_allowed_chat_ids: $('tg-chats').value.trim(),
+        webhook_url: $('os-webhook').value.trim(),
+      };
+      if ($('tg-token').value.trim()) body.telegram_bot_token = $('tg-token').value.trim();
+      const r = await api('/api/os/channels', 'POST', body);
+      $('tg-token').value = '';
+      toast(r.say || 'Canais salvos!', !r.ok); refreshAgentOS();
+    });
+  }
+  async function runLanSentinel(btn) {
+    await withBtn(btn, async () => {
+      toast('Varrendo LAN e sensores do K2B...');
+      const r = await api('/api/os/tools/lan');
+      $('os-tool-output').textContent = r.say || JSON.stringify(r);
+      toast(r.say || 'Vigia LAN concluido');
+    });
+  }
+  async function sendWol(btn) {
+    const mac = $('wol-mac').value.trim();
+    if (!mac) { toast('Digite o MAC do PC.', true); return; }
+    await withBtn(btn, async () => {
+      const r = await api('/api/os/tools/wol', 'POST', { mac });
+      $('os-tool-output').textContent = r.say || JSON.stringify(r);
+      toast(r.say || 'WOL enviado', !r.ok); refreshAgentOS();
+    });
+  }
+  async function fetchUrl(btn) {
+    const url = $('fetch-url').value.trim();
+    if (!url) { toast('Digite uma URL https://...', true); return; }
+    await withBtn(btn, async () => {
+      toast('Lendo pagina...');
+      const r = await api('/api/os/tools/fetch', 'POST', { url });
+      $('os-tool-output').textContent = r.say || JSON.stringify(r);
+      toast(r.ok ? 'Pagina lida!' : (r.say || 'Erro'), !r.ok); refreshAgentOS();
+    });
+  }
+  async function updatePolicy(action, decision) {
+    const r = await api('/api/os/policy', 'POST', { action, decision });
+    toast(r.ok ? `Politica ${action} -> ${decision}` : (r.say || 'Erro'), !r.ok);
+    refreshAgentOS();
+  }
+  async function resolveApproval(id, approve, btn) {
+    await withBtn(btn, async () => {
+      const r = await api('/api/os/approvals/resolve', 'POST', { id, approve });
+      toast(r.ok ? `Aprovacao #${id}: ${r.status}` : (r.say || 'Erro'), !r.ok);
+      refreshAgentOS();
+    });
+  }
+
+  refreshStatus(); refreshTvStatus(); loadWeather(); refreshAgentOS(); setInterval(refreshStatus, 15000);
 </script>
 </body>
 </html>
