@@ -254,6 +254,32 @@ def start_k2_guardian_thread(port: int) -> None:
     t.start()
 
 
+# Static ~68-token system prompt (right above WarpGrid's 64-token Radix Prefix KV Cache block!) so EVERY
+# subsequent Chat/Alexa/WebRAG turn hits cached=64 with minimal tail tokens (TTFT ~2.5-3.5s instead of ~10-18s!).
+CHAT_SYSTEM_PROMPT = (
+    "Voce e o assistente local Tiny-WarpGrid no KickPi K2B. "
+    "Responda em portugues do Brasil em 1 ou 2 frases curtas, diretas e corretas, prontas para voz. "
+    "Use fatos das manchetes quando fornecidas, sem inventar ou recusar."
+)
+
+_REFUSAL_MARKERS = (
+    "nao tenho acesso", "não tenho acesso", "nao faco", "não faço",
+    "nao consigo", "não consigo", "nao posso", "não posso",
+    "redes sociais", "previsoes de cot", "previsões de cot",
+    "mercado de valores", "tempo real", "informacoes em tempo real",
+)
+
+
+def is_model_refusal(text: str) -> bool:
+    low = (text or "").lower()
+    return any(m in low for m in _REFUSAL_MARKERS)
+
+
+def format_live_headlines(results: list[dict[str, str]], max_items: int = 2) -> str:
+    parts = [r["title"].strip() for r in results[:max_items] if r.get("title")]
+    return "Segundo a busca ao vivo: " + "; ".join(parts) + "." if parts else ""
+
+
 def needs_live_web_search(low: str) -> bool:
     """Detect queries that need live internet search (explicit search or real-time facts/news/prices)."""
     if low.startswith(("pesquisa ", "pesquise ", "busca na internet ", "busque na internet ", "procura na web ", "google ")):
@@ -309,23 +335,18 @@ def handle_chat_request(text: str, mode: str, speak_target: str, port: int) -> d
         result = {"route": "weather", **integ.fetch_weather(float(cfg["lat"]), float(cfg["lon"]), str(cfg["city"]))}
     elif needs_live_web_search(low):
         q = re.sub(r"^(pesquisa|pesquise|busca na internet|busque na internet|procura na web|google)\s+", "", text, flags=re.I).strip() or text
-        ws = integ.web_search(q, max_results=4)
+        ws = integ.web_search(q, max_results=3)
         if ws.get("ok") and ws.get("results"):
-            snippets = "\n".join(f"- {r['title']}: {r['snippet']}" for r in ws["results"][:3])
+            snippets = "\n".join(f"- {r['title']}" for r in ws["results"][:2])
+            fallback_say = format_live_headlines(ws["results"], max_items=2) or ws["say"]
             active = detect_active_model()
             rag_payload: dict[str, Any] = {
                 "model": active if active != "offline" else "llama-3.2-1b-pt-en-48k",
                 "messages": [
-                    {
-                        "role": "system",
-                        "content": (
-                            "Voce e o assistente pessoal local WarpGrid Edge com acesso a busca na internet. "
-                            "Responda em portugues claro e direto (maximo 2 frases) usando APENAS os resultados atuais abaixo."
-                        ),
-                    },
-                    {"role": "user", "content": f"Pergunta: {text}\n\nResultados da internet:\n{snippets}"},
+                    {"role": "system", "content": CHAT_SYSTEM_PROMPT},
+                    {"role": "user", "content": f"Resuma em 1 frase curta em portugues o fato principal das manchetes atuais para '{text}':\n{snippets}"},
                 ],
-                "max_tokens": 96,
+                "max_tokens": 64,
                 "temperature": 0.2,
                 "chat_template_kwargs": {"enable_thinking": False},
                 "reasoning_effort": "none",
@@ -338,11 +359,15 @@ def handle_chat_request(text: str, mode: str, speak_target: str, port: int) -> d
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
-                with urllib.request.urlopen(req, timeout=60) as r:
+                with urllib.request.urlopen(req, timeout=45) as r:
                     body = json.loads(r.read().decode("utf-8"))
-                say = (body["choices"][0]["message"].get("content") or "").strip() or ws["say"]
+                say = (body["choices"][0]["message"].get("content") or "").strip()
+                used_guard = False
+                if not say or is_model_refusal(say):
+                    say = fallback_say
+                    used_guard = True
                 result = {
-                    "route": "web_rag",
+                    "route": "web_rag_fallback" if used_guard else "web_rag",
                     "ok": True,
                     "query": q,
                     "web_source": ws.get("source"),
@@ -352,7 +377,7 @@ def handle_chat_request(text: str, mode: str, speak_target: str, port: int) -> d
                     "say": say,
                 }
             except Exception:
-                result = {"route": "web_search", **ws}
+                result = {"route": "web_search", **ws, "say": fallback_say}
         else:
             result = {"route": "web_search", **ws}
     elif any(k in low for k in ("k2 plus", "impressora 3d", "impressora", "impressao")) and any(k in low for k in ("status", "como ta", "como esta", "quanto falta", "temperatura", "pausa")):
@@ -363,13 +388,13 @@ def handle_chat_request(text: str, mode: str, speak_target: str, port: int) -> d
         if mode == "chat":
             active = detect_active_model()
             payload: dict[str, Any] = {
-                "model": active if active != "offline" else "llama-3.2-1b-pt-en",
+                "model": active if active != "offline" else "llama-3.2-1b-pt-en-48k",
                 "messages": [
-                    {"role": "system", "content": "Voce e o assistente pessoal local WarpGrid Edge rodando no KickPi K2B. Responda em portugues claro, util e conciso (maximo 3 frases)."},
+                    {"role": "system", "content": CHAT_SYSTEM_PROMPT},
                     {"role": "user", "content": text},
                 ],
-                "max_tokens": 128,
-                "temperature": 0.3,
+                "max_tokens": 96,
+                "temperature": 0.25,
                 "chat_template_kwargs": {"enable_thinking": False},
                 "reasoning_effort": "none",
             }

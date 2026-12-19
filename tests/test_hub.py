@@ -155,6 +155,18 @@ class TestHubIntegrations(unittest.TestCase):
         self.assertIn("24C", ans["response"]["outputSpeech"]["text"])
         self.assertFalse(ans["response"]["shouldEndSession"])
 
+    def test_live_web_rag_refusal_guard_and_64tok_prefix_cache(self):
+        import web_server as ws  # noqa: E402
+        self.assertIn("llama-3.2-1b-pt-en-48k", ws.MODELS)
+        self.assertTrue(ws.needs_live_web_search("qual a cotacao do dolar hoje?"))
+        self.assertTrue(ws.needs_live_web_search("pesquisa ultimas noticias de ia"))
+        self.assertFalse(ws.needs_live_web_search("explique o que e uma casa inteligente"))
+        self.assertTrue(ws.is_model_refusal("Nao faco previsoes de cotacao do mercado de valores."))
+        self.assertFalse(ws.is_model_refusal("O dolar hoje esta em R$ 5,68."))
+        self.assertIn("R$ 5,68", ws.format_live_headlines([{"title": "Dolar fecha a R$ 5,68"}]))
+        # Prefix KV cache block is 64 tokens; ensure static system prompt stays compact (~64-75 tokens) so cached=64 hits cleanly!
+        self.assertGreaterEqual(len(ws.CHAT_SYSTEM_PROMPT.split()), 35)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -328,6 +328,9 @@ def heal_tcl_tv_ip(cfg: dict[str, Any]) -> str | None:
 # ---------------------------------------------------------------------------
 # 2. Creality K2 Plus (Moonraker / Fluidd API)
 # ---------------------------------------------------------------------------
+_LAST_K2PLUS_HEAL_TS: float = 0.0
+
+
 class CrealityK2Client:
     def __init__(self, ip: str, port: int = 7125):
         self.ip = ip.strip()
@@ -337,7 +340,7 @@ class CrealityK2Client:
     def base_url(self) -> str:
         return f"http://{self.ip}:{self.port}"
 
-    def _get(self, path: str, timeout: float = 4.0) -> dict[str, Any]:
+    def _get(self, path: str, timeout: float = 2.5) -> dict[str, Any]:
         req = urllib.request.Request(self.base_url + path, method="GET")
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8", "replace"))
@@ -349,6 +352,7 @@ class CrealityK2Client:
             return json.loads(r.read().decode("utf-8", "replace"))
 
     def status(self) -> dict[str, Any]:
+        global _LAST_K2PLUS_HEAL_TS
         if not self.ip:
             return {"ok": False, "configured": False, "say": "IP da Creality K2 Plus ainda nao configurado."}
         ports_try = [self.port] + [p for p in (7125, 4408, 80) if p != self.port]
@@ -357,7 +361,7 @@ class CrealityK2Client:
             self.port = p
             try:
                 q = "/printer/objects/query?print_stats&display_status&extruder&heater_bed&virtual_sdcard&temperature_sensor%20chamber_temp"
-                data = self._get(q, timeout=3.0)
+                data = self._get(q, timeout=1.5)
                 st = (data.get("result") or {}).get("status") or {}
                 ps = st.get("print_stats") or {}
                 ds = st.get("display_status") or {}
@@ -390,12 +394,15 @@ class CrealityK2Client:
                 }
             except Exception as exc:
                 last_err = str(exc)
-        # Auto-heal if DHCP changed Creality K2 Plus IP (resolve mDNS hostname / LAN scan)
-        healed_ip = heal_k2plus_ip(load_devices_config())
-        if healed_ip and healed_ip != self.ip:
-            self.ip = healed_ip
-            return self.status()
-        return {"ok": False, "configured": True, "ip": self.ip, "say": f"K2 Plus ({self.ip}) inacessivel: {last_err}"}
+                # If the host itself timed out (printer powered off), don't waste seconds probing extra ports on the same dead IP.
+                if "timed out" in last_err.lower() or "no route" in last_err.lower():
+                    break
+        # Auto-heal DHCP IP changes in background (rate-limited 120s) so offline printer responds in ~1.5s, never 30s!
+        now_ts = time.time()
+        if now_ts - _LAST_K2PLUS_HEAL_TS >= 120.0:
+            _LAST_K2PLUS_HEAL_TS = now_ts
+            threading.Thread(target=lambda: heal_k2plus_ip(load_devices_config()), daemon=True).start()
+        return {"ok": False, "configured": True, "ip": self.ip, "say": f"K2 Plus ({self.ip}) desligada ou inacessivel: {last_err}"}
 
     def pause(self, reason: str = "") -> dict[str, Any]:
         if not self.ip:
@@ -478,15 +485,68 @@ class VoiceTTS:
                 pass
         return out_wav, engine
 
+    def _bluealsa_pcm_spec(self, bt_mac: str) -> tuple[int, int]:
+        """Query exact negotiated BlueALSA A2DP (sample_rate, channels) for bt_mac; fallback (44100, 1)."""
+        rate, ch = 44100, 1
+        if not shutil.which("bluealsa-cli"):
+            return rate, ch
+        mac_u = bt_mac.upper().replace(":", "_")
+        try:
+            out = subprocess.check_output(
+                ["bluealsa-cli", "info", f"/org/bluealsa/hci0/dev_{mac_u}/a2dpsrc/sink"],
+                text=True, timeout=2.0, stderr=subprocess.DEVNULL,
+            )
+            m_r = re.search(r"Sampling:\s*(\d+)\s*Hz", out)
+            m_c = re.search(r"Channels:\s*(\d+)", out)
+            if m_r:
+                rate = int(m_r.group(1))
+            if m_c:
+                ch = int(m_c.group(1))
+        except Exception:
+            pass
+        return rate, ch
+
+    def _prepare_bt_wav(self, src: Path, sample_rate: int, channels: int) -> Path:
+        """Resample & pad WAV to exact A2DP native PCM (with 300ms lead/trail silence) so BlueALSA plays at exact 1.0x speed."""
+        out_wav = src.with_name(f"{src.stem}_bt_{sample_rate}_{channels}ch.wav")
+        if out_wav.is_file() and out_wav.stat().st_size > 1000:
+            return out_wav
+        ff = shutil.which("ffmpeg")
+        if ff:
+            try:
+                r = subprocess.run(
+                    [
+                        ff, "-y", "-hide_banner", "-loglevel", "error",
+                        "-i", str(src),
+                        "-af", "adelay=300:all=1,apad=pad_dur=0.35",
+                        "-ar", str(sample_rate),
+                        "-ac", str(channels),
+                        "-c:a", "pcm_s16le",
+                        str(out_wav),
+                    ],
+                    timeout=12.0, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+                if r.returncode == 0 and out_wav.is_file() and out_wav.stat().st_size > 1000:
+                    return out_wav
+            except Exception:
+                pass
+        return src
+
     def play_local_bt(self, audio_path: Path, bt_mac: str = "") -> dict[str, Any]:
         wav_path = audio_path.with_suffix(".wav")
         src = wav_path if wav_path.is_file() else audio_path
-        # 1. BlueALSA (rock-solid headless A2DP on Debian ARM64!)
+        # 1. BlueALSA (rock-solid headless A2DP on Debian ARM64 — exact resampled PCM + 500ms ring buffer!)
         if bt_mac and shutil.which("aplay") and (shutil.which("bluealsad") or Path("/usr/bin/bluealsa-aplay").is_file() or Path("/run/bluealsa").exists()):
             try:
-                dev = f"bluealsa:DEV={bt_mac.upper()},PROFILE=a2dp"
-                subprocess.Popen(["aplay", "-D", dev, str(src)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                return {"ok": True, "player": "bluealsa", "device": dev}
+                rate, ch = self._bluealsa_pcm_spec(bt_mac)
+                bt_wav = self._prepare_bt_wav(src, rate, ch)
+                dev = f"plug:bluealsa:DEV={bt_mac.upper()},PROFILE=a2dp"
+                # 500ms buffer / 100ms period prevents ALSA underruns (slow/stuttery audio) under heavy LLM CPU load!
+                subprocess.Popen(
+                    ["aplay", "-q", "-D", dev, "--buffer-time=500000", "--period-time=100000", str(bt_wav)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+                return {"ok": True, "player": "bluealsa", "device": dev, "rate_hz": rate, "channels": ch}
             except Exception as exc:
                 return {"ok": False, "error": str(exc)}
         # 2. PulseAudio system daemon (auto-select bluez_sink if present)
