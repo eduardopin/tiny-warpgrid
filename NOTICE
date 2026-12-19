@@ -1,0 +1,43 @@
+Tiny-WarpGrid
+Copyright (c) 2026 Eduardo Pin (https://github.com/eduardopin/tiny-warpgrid)
+
+================================================================================
+PRIMARY UPSTREAM ATTRIBUTION — CG/lab WarpGrid
+================================================================================
+
+Tiny-WarpGrid is built directly upon and inspired by **WarpGrid**, created and
+maintained by **CG/lab** (`cglab-public/warpgrid`):
+
+  Project:   WarpGrid — Bare-metal C++20/GPU LLM inference engine
+  Author:    CG/lab (https://github.com/cglab-public/warpgrid)
+  License:   Apache License, Version 2.0
+
+All credit for the core WarpGrid inference architecture, GGUF loader, JSON
+Schema grammar engine (`src/json_schema_grammar.hpp`), n-gram speculative
+decoding (`--spec-ngram`), and high-performance GPU server belongs to CG/lab.
+
+Tiny-WarpGrid extends the WarpGrid ecosystem to ultra-low-cost ARM64 single-board
+computers (Raspberry Pi, KickPi K2B, Banana Pi, Radxa, Orange Pi) via ARMv8.0-A
+baseline NEON kernels (`warpgrid-nocuda-neon`), vocabulary-pruned & distilled
+edge SLMs, a turnkey Home Hub PWA + 10-foot TV app, smart-home/voice/3D-printer
+integrations, and seamless LAN Burst escalation to a full `cglab-public/warpgrid`
+instance.
+
+================================================================================
+THIRD-PARTY MODEL & OS NOTICES (DISTRIBUTED IN GITHUB RELEASES)
+================================================================================
+
+1. Llama-3.2-1B-PT-EN-edge-Q4_0.gguf
+   Derived from Meta Llama 3.2 1B Instruct. Built with Meta Llama 3.2.
+   Subject to the Llama 3.2 Community License Agreement:
+   https://www.llama.com/llama3_2/license/
+
+2. gemma-4-E2B-PT-EN-Q4_0.gguf
+   Derived from Google Gemma 4 E2B IT (vocabulary-pruned for PT-BR + EN).
+   Gemma is provided under and subject to the Gemma Terms of Use:
+   https://ai.google.dev/gemma/terms
+
+3. Armbian_Kickpi-k2b-v2_trixie_6.18.68_minimal.img.xz
+   Unmodified minimal Linux OS image provided by the Armbian Project
+   (https://www.armbian.com/), distributed under GPL-2.0 and respective Debian
+   free software licenses.

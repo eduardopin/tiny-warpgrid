@@ -1,0 +1,94 @@
+# KickPi K2B (4 GB). Soma dos mem_limit: 1400 + 896 + 128 + 128 = 2552 MiB (teto do projeto: 2,6 GiB).
+# O resto fica para o SO, o page cache e o zram (deploy/k2b-bootstrap.sh).
+#
+#   docker compose -f deploy/docker-compose.k2b.yml up -d                      # brain + go2rtc
+#   docker compose -f deploy/docker-compose.k2b.yml --profile vision up -d     # + SmolVLM2
+#   docker compose -f deploy/docker-compose.k2b.yml run --rm agent ask "liga a luz da sala"
+#
+# Portas so em 127.0.0.1: o brain nao tem chave de API nesta configuracao.
+name: warpgrid-edge
+
+services:
+  brain:
+    image: ${WG_EDGE_IMAGE:-warpgrid-edge:k2b}
+    platform: linux/arm64
+    command:
+      - --model
+      - /models/${WG_BRAIN_GGUF:-Llama-3.2-1B-PT-EN-warpgrid-edge-Q4_K_M.gguf}
+      - --served-model-name
+      - llama-3.2-1b-pt-en
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8888"
+      - --max-seq-len
+      - "4096"
+      - --max-slots
+      - "1"
+    volumes:
+      - ${WG_MODELS_DIR:-/opt/warpgrid/models}:/models:ro
+    ports:
+      - "127.0.0.1:8888:8888"
+    mem_limit: 1400m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8888"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  vision:
+    # Imagem nao verificada no A53: se der SIGILL, compile o llama-server com -march=armv8-a.
+    image: ${LLAMA_SERVER_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
+    platform: linux/arm64
+    profiles: ["vision"]
+    command:
+      - -m
+      - /models/${WG_VISION_GGUF:-SmolVLM2-500M-Video-Instruct-Q4_K_M.gguf}
+      - --mmproj
+      - /models/${WG_VISION_MMPROJ:-mmproj-SmolVLM2-500M-Video-Instruct.gguf}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8082"
+      - -c
+      - "2048"
+      - -t
+      - "4"
+    volumes:
+      - ${WG_MODELS_DIR:-/opt/warpgrid/models}:/models:ro
+    mem_limit: 896m
+    restart: "no"
+
+  go2rtc:
+    image: ${GO2RTC_IMAGE:-alexxit/go2rtc:1.9.9}
+    volumes:
+      - go2rtc-config:/config
+    ports:
+      - "127.0.0.1:1984:1984"
+    mem_limit: 128m
+    restart: unless-stopped
+
+  agent:
+    image: python:3.12-slim
+    profiles: ["cli"]
+    entrypoint: ["python", "/app/router.py"]
+    command: ["check-schema"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      WG_DB: /data/agent.db
+      WG_EDGE_URL: http://brain:8888/v1
+      WG_VISION_URL: http://vision:8082/v1
+      WG_GO2RTC_URL: http://go2rtc:1984
+      WG_BURST_URL: ${WG_BURST_URL:-}
+      WG_MOONRAKER_URL: ${WG_MOONRAKER_URL:-}
+    volumes:
+      - ../agent:/app:ro
+      - agent-data:/data
+    cap_drop: ["ALL"]
+    mem_limit: 128m
+
+volumes:
+  go2rtc-config:
+  agent-data:

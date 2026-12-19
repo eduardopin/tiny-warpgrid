@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "warpgrid_edge_tool_call",
+  "description": "Um turno do agente = exatamente UMA chamada de ferramenta. Subconjunto aceito pela gramatica json_schema do warpgrid-nocuda (src/json_schema_grammar.hpp): type (string ou array), properties, required, additionalProperties, items, minItems, maxItems, minLength, maxLength, enum, const, oneOf, anyOf, $ref '#/$defs/...'. Sem pattern/allOf/minimum/maximum/format: limites numericos sao checados no router.",
+  "oneOf": [
+    {"$ref": "#/$defs/call_reply"},
+    {"$ref": "#/$defs/call_home_control"},
+    {"$ref": "#/$defs/call_memory_save"},
+    {"$ref": "#/$defs/call_memory_search"},
+    {"$ref": "#/$defs/call_reminder_set"},
+    {"$ref": "#/$defs/call_reminder_list"},
+    {"$ref": "#/$defs/call_reminder_done"},
+    {"$ref": "#/$defs/call_shopping_list"},
+    {"$ref": "#/$defs/call_inventory_update"},
+    {"$ref": "#/$defs/call_camera_inspect"},
+    {"$ref": "#/$defs/call_printer_k2plus"},
+    {"$ref": "#/$defs/call_lan_check"},
+    {"$ref": "#/$defs/call_morning_briefing"},
+    {"$ref": "#/$defs/call_escalate"}
+  ],
+  "$defs": {
+    "language": {"enum": ["pt-BR", "en"]},
+    "short_text": {"type": "string", "minLength": 1, "maxLength": 120},
+    "long_text": {"type": "string", "minLength": 1, "maxLength": 600},
+
+    "call_reply": {
+      "type": "object",
+      "description": "Resposta falada/escrita sem efeito colateral (conversa, recusa segura, pedido de esclarecimento).",
+      "properties": {
+        "tool": {"const": "reply"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "text": {"$ref": "#/$defs/long_text"},
+            "language": {"$ref": "#/$defs/language"}
+          },
+          "required": ["text", "language"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_home_control": {
+      "type": "object",
+      "description": "Liga/desliga/ajusta um dispositivo do Home Assistant.",
+      "properties": {
+        "tool": {"const": "home_control"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "device": {"type": "string", "minLength": 1, "maxLength": 64},
+            "room": {"type": "string", "minLength": 1, "maxLength": 48},
+            "action": {"enum": ["on", "off", "toggle", "set_level", "set_temperature", "open", "close", "lock", "unlock", "status"]},
+            "value": {"type": ["number", "null"]}
+          },
+          "required": ["device", "room", "action", "value"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_memory_save": {
+      "type": "object",
+      "description": "Guarda uma nota/fato pessoal na memoria SQLite local.",
+      "properties": {
+        "tool": {"const": "memory_save"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "text": {"$ref": "#/$defs/long_text"},
+            "tags": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 32}, "maxItems": 8}
+          },
+          "required": ["text", "tags"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_memory_search": {
+      "type": "object",
+      "description": "Busca na memoria pessoal (notas, eventos de camera, inventario).",
+      "properties": {
+        "tool": {"const": "memory_search"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "query": {"$ref": "#/$defs/short_text"},
+            "limit": {"type": "integer"}
+          },
+          "required": ["query", "limit"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_reminder_set": {
+      "type": "object",
+      "description": "Cria lembrete. due = data/hora local ISO 8601 'YYYY-MM-DDTHH:MM'.",
+      "properties": {
+        "tool": {"const": "reminder_set"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "text": {"$ref": "#/$defs/short_text"},
+            "due": {"type": "string", "minLength": 16, "maxLength": 16},
+            "recurrence": {"enum": ["none", "daily", "weekly", "monthly"]}
+          },
+          "required": ["text", "due", "recurrence"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_reminder_list": {
+      "type": "object",
+      "properties": {
+        "tool": {"const": "reminder_list"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "window": {"enum": ["overdue", "today", "tomorrow", "week", "all"]}
+          },
+          "required": ["window"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_reminder_done": {
+      "type": "object",
+      "properties": {
+        "tool": {"const": "reminder_done"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "reminder_id": {"type": "integer"}
+          },
+          "required": ["reminder_id"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_shopping_list": {
+      "type": "object",
+      "properties": {
+        "tool": {"const": "shopping_list"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "op": {"enum": ["add", "remove", "mark_bought", "list", "clear_bought"]},
+            "item": {"type": ["string", "null"], "maxLength": 64},
+            "quantity": {"type": ["number", "null"]},
+            "unit": {"type": ["string", "null"], "maxLength": 16}
+          },
+          "required": ["op", "item", "quantity", "unit"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_inventory_update": {
+      "type": "object",
+      "description": "Despensa/oficina: estoque por item e local.",
+      "properties": {
+        "tool": {"const": "inventory_update"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "op": {"enum": ["set", "consume", "list", "low_stock"]},
+            "item": {"type": ["string", "null"], "maxLength": 64},
+            "quantity": {"type": ["number", "null"]},
+            "location": {"type": ["string", "null"], "maxLength": 48}
+          },
+          "required": ["op", "item", "quantity", "location"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_camera_inspect": {
+      "type": "object",
+      "description": "Acorda o sidecar de visao (SmolVLM2-500M) sob demanda para um quadro do go2rtc.",
+      "properties": {
+        "tool": {"const": "camera_inspect"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "camera": {"enum": ["front_door", "garage", "backyard", "living_room", "workshop", "printer_k2plus", "garden", "pet_area"]},
+            "question": {"$ref": "#/$defs/short_text"},
+            "trigger": {"enum": ["command", "motion", "schedule"]}
+          },
+          "required": ["camera", "question", "trigger"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_printer_k2plus": {
+      "type": "object",
+      "description": "Creality K2 Plus (Moonraker/Klipper na LAN). 'pause' e a unica acao fisica; retomar exige humano.",
+      "properties": {
+        "tool": {"const": "printer_k2plus"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "action": {"enum": ["status", "spaghetti_check", "pause", "eta"]},
+            "reason": {"type": ["string", "null"], "maxLength": 120}
+          },
+          "required": ["action", "reason"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_lan_check": {
+      "type": "object",
+      "properties": {
+        "tool": {"const": "lan_check"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "target": {"enum": ["internet", "router", "pihole", "laptop", "printer_k2plus", "host"]},
+            "host": {"type": ["string", "null"], "maxLength": 64}
+          },
+          "required": ["target", "host"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_morning_briefing": {
+      "type": "object",
+      "properties": {
+        "tool": {"const": "morning_briefing"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "sections": {
+              "type": "array",
+              "items": {"enum": ["weather", "reminders", "shopping", "printer", "lan", "cameras", "energy", "inventory"]},
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "language": {"$ref": "#/$defs/language"}
+          },
+          "required": ["sections", "language"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+
+    "call_escalate": {
+      "type": "object",
+      "description": "Pede LAN Burst: o laptop com warpgrid-cuda (Qwen4-35B-A3B 256K) responde se estiver online.",
+      "properties": {
+        "tool": {"const": "escalate"},
+        "args": {
+          "type": "object",
+          "properties": {
+            "reason": {"enum": ["long_context", "complex_reasoning", "code", "summarize_documents", "user_request"]},
+            "question": {"$ref": "#/$defs/long_text"}
+          },
+          "required": ["reason", "question"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    }
+  }
+}

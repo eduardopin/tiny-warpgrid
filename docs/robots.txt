@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://eduardopin.github.io/tiny-warpgrid/sitemap.xml

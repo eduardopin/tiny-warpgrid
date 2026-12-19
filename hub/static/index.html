@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0F14" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>WarpGrid Edge · KickPi K2B Home Hub</title>
+  <style>
+    :root {
+      --bg: #080C14; --surface: #101726; --surface-2: #172135; --border: #25344E;
+      --text: #EDF2FA; --muted: #93A7C4; --accent: #38BDF8; --accent-2: #22C55E;
+      --warn: #F59E0B; --danger: #EF4444; --purple: #A78BFA; --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(1000px 500px at 15% -10%, rgba(56,189,248,0.12), transparent 60%), var(--bg);
+      color: var(--text); line-height: 1.45;
+      padding: env(safe-area-inset-top) 14px 48px;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    header {
+      margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px;
+      padding: 14px 18px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 12px var(--accent-2); }
+    .brand h1 { margin: 0; font-size: 1.08rem; }
+    .brand small { color: var(--muted); font-size: .78rem; display: block; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip {
+      font-size: .76rem; padding: 5px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-weight: 600;
+    }
+    .chip.ok { border-color: rgba(34,197,94,.5); color: #86EFAC; background: rgba(34,197,94,.12); }
+
+    select, input, button {
+      font: inherit; color: var(--text); background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: .15s; }
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button:disabled { opacity: 0.55; cursor: wait; transform: none; }
+    button.primary { background: var(--accent); color: #05131F; border-color: var(--accent); }
+    button.green { background: rgba(34,197,94,.18); border-color: rgba(34,197,94,.5); color: #86EFAC; }
+    button.danger { background: rgba(239,68,68,.15); border-color: var(--danger); color: #FCA5A5; }
+    button.mic {
+      width: 52px; height: 52px; border-radius: 50%; font-size: 1.3rem;
+      display: grid; place-items: center; flex-shrink: 0;
+      background: linear-gradient(135deg, #0EA5E9, #2563EB); border: none; color: #fff;
+    }
+    button.mic.listening { background: var(--danger); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.6); } 50% { box-shadow: 0 0 0 12px rgba(239,68,68,0); } }
+
+    /* Creative Scenes Bar */
+    .scenes-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .scenes-bar .label { font-size: .8rem; color: var(--muted); font-weight: 700; margin-right: 4px; text-transform: uppercase; letter-spacing: .04em; }
+
+    .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card-h h2 { margin: 0; font-size: .98rem; }
+    .muted { color: var(--muted); font-size: .82rem; }
+
+    #chat-log {
+      min-height: 250px; max-height: 390px; overflow-y: auto; display: flex;
+      flex-direction: column; gap: 9px; padding-right: 4px;
+    }
+    .msg { padding: 10px 13px; border-radius: 12px; max-width: 92%; font-size: .91rem; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: #1D3557; border: 1px solid #2D5288; }
+    .msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); }
+    .msg .meta { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+
+    .composer { display: flex; gap: 8px; align-items: center; }
+    .composer input { flex: 1; min-width: 0; padding: 11px 12px; }
+    .quick { display: flex; flex-wrap: wrap; gap: 6px; }
+    .quick button { font-size: .78rem; padding: 6px 10px; font-weight: 600; }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row input { flex: 1; min-width: 120px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat b { display: block; font-size: 1.02rem; }
+    .stat span { font-size: .74rem; color: var(--muted); }
+    .bar { height: 9px; background: #0B121D; border-radius: 99px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #38BDF8, #22C55E); width: 0%; transition: width .4s; }
+    ul.clean { margin: 4px 0 0; padding-left: 18px; font-size: .84rem; }
+
+    /* YouTube Search Results */
+    .yt-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+    .yt-item {
+      display: flex; gap: 10px; align-items: center; padding: 8px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    }
+    .yt-item img { width: 82px; height: 48px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+    .yt-meta { flex: 1; min-width: 0; }
+    .yt-meta b { display: block; font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .yt-meta span { font-size: .74rem; color: var(--muted); }
+
+    /* Volume slider */
+    .vol-row { display: flex; align-items: center; gap: 10px; }
+    .vol-row input[type=range] { flex: 1; padding: 0; accent-color: var(--accent); }
+
+    /* Toast feedback */
+    #toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(90px);
+      background: #0F172A; color: #F8FAFC; border: 1px solid var(--accent);
+      padding: 10px 18px; border-radius: 999px; font-size: .86rem; font-weight: 600;
+      box-shadow: 0 12px 35px rgba(0,0,0,.55); transition: transform .25s ease; z-index: 999;
+      max-width: 92vw; text-align: center;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    a.btn-link {
+      text-decoration: none; font-size: .82rem; font-weight: 600; color: var(--accent);
+      padding: 7px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="dot" id="status-dot"></div>
+      <div>
+        <h1>WarpGrid Edge · KickPi K2B Home Hub</h1>
+        <small id="hw-line">Carregando telemetria...</small>
+      </div>
+    </div>
+    <div class="chips">
+      <select id="model-select" title="Modelo local no KickPi K2B">
+        <option value="llama-3.2-1b-pt-en-48k">Llama-3.2-1B-PT-EN 51K Podado (582 MB)</option>
+        <option value="llama-3.2-1b-pt-en">Llama-3.2-1B-PT-EN Q4_0 Turbo (671 MB)</option>
+        <option value="gemma-4-e2b-pt-en">Gemma-4-E2B-PT-EN Podado (1.4 GB)</option>
+        <option value="gemma-4-e2b">Gemma-4-E2B Original (2.7 GB)</option>
+      </select>
+      <button onclick="switchModel(this)">Trocar Modelo</button>
+      <button class="primary" onclick="discoverAll(this)">Descobrir Rede</button>
+    </div>
+  </header>
+
+  <!-- Creative Living Room Scenes -->
+  <section class="scenes-bar">
+    <span class="label">✨ Cenas da Casa:</span>
+    <button class="primary" onclick="castTvApp(this)">📺 Abrir App na TV</button>
+    <a class="btn-link" href="/tv" target="_blank">Preview /tv</a>
+    <button onclick="runScene('bom_dia', this)">☀️ Bom Dia na TV</button>
+    <button onclick="runScene('oficina_3d', this)">🖨️ Oficina 3D na TV</button>
+    <button onclick="runScene('lofi_youtube', this)">🎵 Lo-Fi YouTube</button>
+    <button onclick="runScene('modo_cinema', this)">🎬 Modo Cinema</button>
+    <button id="guardian-btn" class="green" onclick="toggleGuardian(this)">🔔 Guardiao K2: ON</button>
+  </section>
+
+  <main class="grid">
+    <!-- Left Column: Voice Assistant + YouTube TV Player + Home Memory -->
+    <section style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-h">
+          <h2>🎙️ Assistente Local (Voz Neural Piper PT-BR + Acoes)</h2>
+          <div class="row">
+            <select id="mode-select">
+              <option value="agent">Modo Agente (Acoes)</option>
+              <option value="chat">Modo Conversa</option>
+            </select>
+            <select id="speak-target">
+              <option value="browser">Voz: Celular/Navegador</option>
+              <option value="tcl_tv">Voz: TV TCL (Cast)</option>
+              <option value="alexa_bt">Voz: Alexa Bluetooth</option>
+              <option value="none">Silencioso</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="chat-log">
+          <div class="msg bot">
+            Ola! Sou o <b>WarpGrid Edge</b> rodando 100% local no seu KickPi K2B com voz neural Piper PT-BR. Peça por voz ou texto: <i>"Toca jazz no YouTube"</i>, <i>"Volume da TV em 25"</i>, <i>"Como esta a K2 Plus?"</i> ou <i>"Coloca cafe na lista"</i>!
+          </div>
+        </div>
+
+        <div class="quick">
+          <button onclick="quickAsk('Como esta a impressao na K2 Plus?')">Status K2 Plus</button>
+          <button onclick="quickAsk('Como esta o clima hoje?')">Clima</button>
+          <button onclick="quickAsk('Toca musica jazz relaxante no YouTube')">Jazz YouTube</button>
+          <button onclick="quickAsk('Abrir painel na TV')">Painel na TV</button>
+          <button onclick="quickAsk('O que tem na lista de compras?')">Compras</button>
+          <button onclick="quickAsk('Pesquisa cotacao do dolar hoje')">Dolar (Web)</button>
+        </div>
+
+        <div class="composer">
+          <button class="mic" id="mic-btn" title="Falar (PT-BR)" onclick="toggleMic()">&#127908;</button>
+          <input id="chat-input" placeholder="Fale ou digite um comando..." onkeydown="if(event.key==='Enter')sendChat()" />
+          <button class="primary" onclick="sendChat(this)">Enviar</button>
+        </div>
+        <audio id="tts-audio" style="display:none"></audio>
+
+        <div class="stat-grid-2">
+          <div class="stat">
+            <span>Lembretes pendentes</span>
+            <ul class="clean" id="rem-list"><li class="muted">Nenhum</li></ul>
+          </div>
+          <div class="stat">
+            <span>Lista de compras</span>
+            <ul class="clean" id="shop-list"><li class="muted">Vazia</li></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- YouTube & Streaming Subscriptions Hub -->
+      <div class="card">
+        <div class="card-h">
+          <h2>▶️ YouTube & Assinaturas na TV TCL</h2>
+          <span class="chip" id="atv-chip">Controle PIN: Pendente</span>
+        </div>
+        <div class="row">
+          <input id="yt-query" placeholder="Buscar no YouTube (ex: marcenaria, lo-fi, noticias, barco)..." onkeydown="if(event.key==='Enter')searchYouTube()" />
+          <button class="primary" onclick="searchYouTube(this)">Buscar</button>
+          <button onclick="playYouTubeDirect(this)">▶ Tocar 1º na TV</button>
+        </div>
+        <div class="yt-list" id="yt-results"></div>
+
+        <div class="muted" style="margin-top:2px">Abrir assinatura / app direto na TCL Google TV:</div>
+        <div class="quick">
+          <button onclick="launchApp('youtube', this)">▶️ YouTube</button>
+          <button onclick="launchApp('netflix', this)">🎬 Netflix</button>
+          <button onclick="launchApp('prime', this)">📦 Prime Video</button>
+          <button onclick="launchApp('disney', this)">✨ Disney+</button>
+          <button onclick="launchApp('max', this)">🟣 Max</button>
+          <button onclick="launchApp('globoplay', this)">🇧🇷 Globoplay</button>
+          <button onclick="launchApp('spotify', this)">🎧 Spotify</button>
+          <button onclick="launchApp('twitch', this)">🎮 Twitch</button>
+        </div>
+
+        <!-- 1-click Android TV Remote v2 PIN pairing (zero ADB!) -->
+        <div class="row" style="border-top:1px solid var(--border);padding-top:10px">
+          <button onclick="startAtvPair(this)">🔑 Parear Controle (PIN na TV)</button>
+          <input id="atv-pin" placeholder="PIN de 6 digitos da TV" style="max-width:170px" />
+          <button class="green" onclick="finishAtvPair(this)">Confirmar PIN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: TCL Google TV Real Controls + Creality K2 Plus + Alexa BT + Weather -->
+    <section style="display:flex;flex-direction:column;gap:14px">
+      <!-- TCL Google TV Live Controls -->
+      <div class="card">
+        <div class="card-h">
+          <h2>📺 TV TCL Google TV</h2>
+          <span class="chip ok" id="tv-chip">Conectando...</span>
+        </div>
+        <div class="row">
+          <input id="tv-ip" placeholder="IP da TV TCL (ex: 192.168.0.40)" />
+          <button onclick="saveDevices(this)">Salvar</button>
+          <button onclick="refreshTvStatus(this)">Status TV</button>
+        </div>
+        <div class="muted" id="tv-live-info">App ativo: -- · Volume: --%</div>
+
+        <div class="vol-row">
+          <span>🔉</span>
+          <input id="tv-vol-slider" type="range" min="0" max="100" value="20" oninput="$('tv-vol-val').textContent=this.value+'%'" onchange="setTvVolume(this.value)" />
+          <b id="tv-vol-val" style="min-width:42px;text-align:right">20%</b>
+        </div>
+
+        <div class="quick">
+          <button onclick="tvKey('vol_down', this)">🔉 Vol -</button>
+          <button onclick="tvKey('vol_up', this)">🔊 Vol +</button>
+          <button onclick="tvKey('mute', this)">🔇 Mudo</button>
+          <button onclick="tvKey('play_pause', this)">⏯ Play/Pause</button>
+          <button onclick="tvKey('rewind', this)">⏪ -30s</button>
+          <button onclick="tvKey('ffwd', this)">⏩ +30s</button>
+          <button onclick="tvKey('stop', this)">⏹ Parar</button>
+          <button onclick="tvKey('home', this)">🏠 Home</button>
+        </div>
+
+        <div class="row">
+          <input id="tv-msg" placeholder="Mensagem para exibir em Card ou falar na TV..." />
+          <button class="primary" onclick="tvNotify(this)">Postar Card</button>
+          <button class="green" onclick="tvSpeak(this)">🔊 Falar (Piper)</button>
+        </div>
+      </div>
+
+      <!-- Creality K2 Plus -->
+      <div class="card">
+        <div class="card-h">
+          <h2>🖨️ Creality K2 Plus (3D)</h2>
+          <span class="chip" id="k2-state">Carregando...</span>
+        </div>
+        <div class="row">
+          <input id="k2-ip" placeholder="IP da K2 Plus (ex: 192.168.0.4)" />
+          <button onclick="saveDevices(this)">Salvar</button>
+          <button onclick="refreshK2(this)">Atualizar</button>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span>Bico</span><b id="k2-nozzle">--</b></div>
+          <div class="stat"><span>Mesa</span><b id="k2-bed">--</b></div>
+          <div class="stat"><span>Camara</span><b id="k2-chamber">--</b></div>
+        </div>
+        <div class="bar"><i id="k2-bar"></i></div>
+        <div class="muted" id="k2-info">Conectando na K2 Plus...</div>
+        <div class="row">
+          <a class="btn-link" id="k2-fluidd-link" href="http://192.168.0.4:4408" target="_blank">📹 Abrir Fluidd / Camera</a>
+          <button onclick="runScene('oficina_3d', this)">📺 Mostrar na TV</button>
+          <button class="danger" onclick="pauseK2(this)">⏸ Pausar</button>
+        </div>
+      </div>
+
+      <!-- Alexa Bluetooth & Weather -->
+      <div class="card">
+        <div class="card-h">
+          <h2>🔊 Alexa Echo (Bluetooth) & Clima</h2>
+          <button onclick="btScan(this)">Buscar BT</button>
+        </div>
+        <div class="row">
+          <input id="bt-mac" placeholder="MAC Bluetooth da Alexa (AA:BB:CC:...)" />
+          <button onclick="btPair(this)">Parear</button>
+        </div>
+        <div class="quick" id="bt-chips"></div>
+        <div class="muted" id="bt-status">Diga "Alexa, parear Bluetooth" e clique em Buscar BT.</div>
+        <div class="stat"><span>Clima local (Open-Meteo)</span><b id="weather-txt">Carregando...</b></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let rec = null, listening = false, guardianOn = true, toastTimer = null;
+
+  function toast(msg, isErr=false) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.style.borderColor = isErr ? '#EF4444' : '#38BDF8';
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
+  }
+
+  async function withBtn(btn, fn) {
+    if (btn) btn.disabled = true;
+    try { return await fn(); }
+    catch (e) { toast('Erro: ' + e, true); }
+    finally { if (btn) btn.disabled = false; }
+  }
+
+  function addMsg(role, text, meta='') {
+    const d = document.createElement('div');
+    d.className = 'msg ' + role;
+    d.textContent = text;
+    if (meta) {
+      const m = document.createElement('div');
+      m.className = 'meta'; m.textContent = meta; d.appendChild(m);
+    }
+    $('chat-log').appendChild(d);
+    $('chat-log').scrollTop = $('chat-log').scrollHeight;
+  }
+
+  function browserSpeak(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR'; u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  }
+
+  async function api(path, method='GET', body=null) {
+    const opts = { method, headers: {'Content-Type': 'application/json'} };
+    if (body !== null) opts.body = JSON.stringify(body);
+    const r = await fetch(path, opts);
+    return r.json();
+  }
+
+  async function refreshStatus() {
+    try {
+      const d = await api('/api/status');
+      const k = d.k2b || {};
+      $('hw-line').textContent = `IP ${k.ip || '?'} · Modelo: ${k.active_model || '?'} · RAM ${k.ram_used_mib || 0}/${k.ram_total_mib || 0} MiB · Temp ${k.temp_c || '?'}°C`;
+      if (k.active_model && $('model-select').querySelector(`option[value="${k.active_model}"]`)) {
+        $('model-select').value = k.active_model;
+      }
+      const dev = d.devices || {};
+      if (!$('k2-ip').matches(':focus')) $('k2-ip').value = dev.k2plus_ip || '';
+      if (!$('tv-ip').matches(':focus')) $('tv-ip').value = dev.tcl_tv_ip || '';
+      if (!$('bt-mac').matches(':focus')) $('bt-mac').value = dev.alexa_bt_mac || '';
+      $('tv-chip').textContent = dev.tcl_tv_ip ? `${dev.tcl_tv_name || 'TCL'} (${dev.tcl_tv_ip})` : 'Nao pareada';
+      $('atv-chip').textContent = d.atv_paired ? 'Controle PIN: Pareado ✓' : 'Controle PIN: Opcional';
+      $('atv-chip').className = 'chip' + (d.atv_paired ? ' ok' : '');
+      guardianOn = !!(d.guardian && d.guardian.enabled);
+      $('guardian-btn').textContent = guardianOn ? '🔔 Guardiao K2: ON' : '🔕 Guardiao K2: OFF';
+      $('guardian-btn').className = guardianOn ? 'green' : '';
+      renderK2(d.k2plus);
+      renderLists(d.db);
+    } catch (e) { $('hw-line').textContent = 'Offline: ' + e; }
+  }
+
+  async function refreshTvStatus(btn=null) {
+    await withBtn(btn, async () => {
+      const s = await api('/api/tv/status');
+      if (s.ok) {
+        $('tv-vol-slider').value = s.volume || 0;
+        $('tv-vol-val').textContent = (s.volume || 0) + '%';
+        $('tv-live-info').textContent = `App: ${s.app || 'Idle'} · Volume: ${s.volume}% ${s.muted ? '(Mudo)' : ''} · ${s.state || ''}`;
+        if (btn) toast(`TV conectada: ${s.app} · Vol ${s.volume}%`);
+      } else if (btn) {
+        toast('TV indisponivel agora', true);
+      }
+    });
+  }
+
+  function renderK2(k2) {
+    if (!k2 || !k2.ok) {
+      $('k2-state').textContent = k2 && k2.configured ? 'Offline' : 'Sem IP';
+      $('k2-info').textContent = (k2 && k2.say) || 'Ligue a Creality K2 Plus.';
+      return;
+    }
+    $('k2-state').textContent = `${k2.state} · ${k2.progress_pct}%`;
+    $('k2-state').className = 'chip' + (k2.state === 'printing' ? ' ok' : '');
+    $('k2-nozzle').textContent = `${k2.nozzle_c}/${k2.nozzle_target_c}°C`;
+    $('k2-bed').textContent = `${k2.bed_c}/${k2.bed_target_c}°C`;
+    $('k2-chamber').textContent = k2.chamber_c != null ? `${k2.chamber_c}°C` : '--';
+    $('k2-bar').style.width = Math.min(100, k2.progress_pct || 0) + '%';
+    $('k2-info').textContent = k2.say;
+    if (k2.fluidd_url) $('k2-fluidd-link').href = k2.fluidd_url;
+  }
+
+  function renderLists(db) {
+    if (!db) return;
+    $('rem-list').innerHTML = (db.reminders || []).length
+      ? db.reminders.map(r => `<li>${r.text} <span class="muted">(${r.due})</span></li>`).join('')
+      : '<li class="muted">Nenhum lembrete</li>';
+    $('shop-list').innerHTML = (db.shopping || []).length
+      ? db.shopping.map(s => `<li>${s.item}${s.quantity ? ' ('+s.quantity+' '+(s.unit||'')+')' : ''}</li>`).join('')
+      : '<li class="muted">Lista vazia</li>';
+  }
+
+  async function loadWeather() {
+    const w = await api('/api/weather');
+    $('weather-txt').textContent = w.say || 'Indisponivel';
+  }
+
+  function quickAsk(t) { $('chat-input').value = t; sendChat(); }
+
+  async function sendChat(btn=null) {
+    const text = $('chat-input').value.trim();
+    if (!text) return;
+    $('chat-input').value = '';
+    addMsg('user', text);
+    await withBtn(btn, async () => {
+      const speakTarget = $('speak-target').value;
+      const mode = $('mode-select').value;
+      const res = await api('/api/chat', 'POST', { text, mode, speak_target: speakTarget });
+      const meta = [res.route, res.model, res.elapsed_s ? res.elapsed_s+'s' : '', res.tts_engine].filter(Boolean).join(' · ');
+      addMsg('bot', res.say || JSON.stringify(res), meta);
+      toast(res.say || 'Concluido', !res.ok);
+      if (speakTarget === 'browser') {
+        if (res.tts_url) { $('tts-audio').src = res.tts_url; $('tts-audio').play().catch(() => browserSpeak(res.say)); }
+        else browserSpeak(res.say);
+      }
+      refreshStatus();
+    });
+  }
+
+  function toggleMic() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('Use Chrome/Edge/Android para microfone Web Speech.', true); return; }
+    if (listening && rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = false;
+    rec.onstart = () => { listening = true; $('mic-btn').classList.add('listening'); };
+    rec.onend = () => { listening = false; $('mic-btn').classList.remove('listening'); };
+    rec.onresult = (e) => { $('chat-input').value = e.results[0][0].transcript; sendChat(); };
+    rec.start();
+  }
+
+  async function discoverAll(btn) {
+    await withBtn(btn, async () => {
+      toast('Varrendo rede local e Chromecast...');
+      const r = await api('/api/discover', 'POST', {});
+      const list = (r.devices || []).map(d => `${d.kind}: ${d.name} (${d.ip})`).join('\n') || 'Nenhum dispositivo novo.';
+      addMsg('bot', list, 'auto-discovery');
+      toast(`Descoberta concluida: ${(r.devices||[]).length} dispositivos.`);
+      refreshStatus(); refreshTvStatus();
+    });
+  }
+
+  async function saveDevices(btn) {
+    await withBtn(btn, async () => {
+      const r = await api('/api/devices', 'POST', {
+        k2plus_ip: $('k2-ip').value.trim(),
+        tcl_tv_ip: $('tv-ip').value.trim(),
+        alexa_bt_mac: $('bt-mac').value.trim(),
+      });
+      toast(r.say || 'Salvo!');
+      refreshStatus(); refreshTvStatus();
+    });
+  }
+
+  async function refreshK2(btn) { await withBtn(btn, async () => { const r = await api('/api/k2plus/status'); renderK2(r); toast(r.say || 'K2 atualizada'); }); }
+  async function pauseK2(btn) { if (confirm('Pausar a impressao na Creality K2 Plus agora?')) await withBtn(btn, async () => { const r = await api('/api/k2plus/pause', 'POST', {}); addMsg('bot', r.say); toast(r.say, !r.ok); refreshK2(); }); }
+
+  async function setTvVolume(val) {
+    const r = await api('/api/tv/volume', 'POST', { volume: Number(val) });
+    toast(r.say, !r.ok);
+    refreshTvStatus();
+  }
+  async function tvKey(a, btn) {
+    await withBtn(btn, async () => {
+      const r = await api('/api/tv/key', 'POST', { action: a });
+      toast(r.say, !r.ok);
+      if (r.needs_pin_pair) addMsg('bot', r.say, 'tv-remote');
+      refreshTvStatus();
+    });
+  }
+  async function tvNotify(btn) {
+    await withBtn(btn, async () => {
+      const r = await api('/api/tv/notify', 'POST', { title: 'WarpGrid Edge', message: $('tv-msg').value || 'Ola da sua casa inteligente!' });
+      toast(r.say, !r.ok); addMsg('bot', r.say, 'tv-card');
+    });
+  }
+  async function tvSpeak(btn) {
+    await withBtn(btn, async () => {
+      toast('Sintetizando voz neural Piper PT-BR...');
+      const r = await api('/api/tv/speak', 'POST', { text: $('tv-msg').value || 'Ola! O WarpGrid Edge esta conectado na sua TV TCL.' });
+      toast(r.say, !r.ok); addMsg('bot', r.say, r.tts_engine || 'tv-speak');
+    });
+  }
+  async function castTvApp(btn) {
+    await withBtn(btn, async () => {
+      toast('Abrindo WarpGrid TV na sua TCL...');
+      const r = await api('/api/tv/cast_app', 'POST', {});
+      toast(r.say, !r.ok); addMsg('bot', r.say, 'tv-app');
+    });
+  }
+  async function runScene(scene, btn) {
+    await withBtn(btn, async () => {
+      toast(`Executando cena '${scene}'...`);
+      const r = await api('/api/scene', 'POST', { scene });
+      toast(r.say, !r.ok); addMsg('bot', r.say, 'cena:' + scene);
+    });
+  }
+  async function toggleGuardian(btn) {
+    await withBtn(btn, async () => {
+      const r = await api('/api/guardian', 'POST', { enabled: !guardianOn });
+      toast(r.say, !r.ok); refreshStatus();
+    });
+  }
+
+  async function searchYouTube(btn=null) {
+    const q = $('yt-query').value.trim();
+    if (!q) { toast('Digite algo para buscar no YouTube.', true); return; }
+    await withBtn(btn, async () => {
+      toast('Buscando no YouTube...');
+      const r = await api('/api/tv/youtube/search', 'POST', { query: q, limit: 5 });
+      toast(r.say, !r.ok);
+      $('yt-results').innerHTML = (r.results || []).map(v => `
+        <div class="yt-item">
+          <img src="${v.thumb}" alt="" />
+          <div class="yt-meta"><b>${v.title}</b><span>${v.channel} ${v.duration ? '· ' + v.duration : ''}</span></div>
+          <button class="primary" onclick="playYouTubeUrl('${v.url.replace(/'/g, '')}', this)">▶ TV</button>
+        </div>`).join('');
+    });
+  }
+  async function playYouTubeUrl(url, btn) {
+    await withBtn(btn, async () => {
+      toast('Enviando video para a TV TCL...');
+      const r = await api('/api/tv/youtube/play', 'POST', { url });
+      toast(r.say, !r.ok); addMsg('bot', r.say, 'youtube');
+    });
+  }
+  async function playYouTubeDirect(btn) {
+    const q = $('yt-query').value.trim();
+    if (!q) { toast('Digite o nome do video/musica.', true); return; }
+    await withBtn(btn, async () => {
+      toast('Procurando e tocando na TV TCL...');
+      const r = await api('/api/tv/youtube/play', 'POST', { query: q });
+      toast(r.say, !r.ok); addMsg('bot', r.say, 'youtube');
+    });
+  }
+  async function launchApp(app, btn) {
+    await withBtn(btn, async () => {
+      const r = await api('/api/tv/launch', 'POST', { app });
+      toast(r.say, !r.ok);
+      if (r.needs_pin_pair) addMsg('bot', r.say, 'tv-apps');
+    });
+  }
+  async function startAtvPair(btn) {
+    await withBtn(btn, async () => {
+      const r = await api('/api/tv/atv/pair_start', 'POST', {});
+      toast(r.say, !r.ok); addMsg('bot', r.say, 'pin-pair');
+    });
+  }
+  async function finishAtvPair(btn) {
+    const pin = $('atv-pin').value.trim();
+    if (!pin) { toast('Digite o PIN exibido na TV.', true); return; }
+    await withBtn(btn, async () => {
+      const r = await api('/api/tv/atv/pair_finish', 'POST', { pin });
+      toast(r.say, !r.ok); addMsg('bot', r.say, 'pin-pair');
+      refreshStatus();
+    });
+  }
+
+  async function btScan(btn) {
+    await withBtn(btn, async () => {
+      $('bt-status').textContent = 'Buscando dispositivos Bluetooth (6s)...';
+      const r = await api('/api/bluetooth/pair', 'POST', {});
+      $('bt-status').textContent = r.say;
+      $('bt-chips').innerHTML = (r.devices || []).map(d =>
+        `<button onclick="$('bt-mac').value='${d.mac}';btPair()">🔵 ${d.name} (${d.mac.slice(-5)})</button>`
+      ).join('');
+      toast(r.say);
+    });
+  }
+  async function btPair(btn=null) {
+    await withBtn(btn, async () => {
+      toast('Pareando Bluetooth...');
+      const r = await api('/api/bluetooth/pair', 'POST', { mac: $('bt-mac').value.trim() });
+      $('bt-status').textContent = r.say; toast(r.say, !r.ok);
+    });
+  }
+  async function switchModel(btn) {
+    await withBtn(btn, async () => {
+      const m = $('model-select').value;
+      toast(`Trocando modelo para ${m}... (~10s)`);
+      const r = await api('/api/model/switch', 'POST', { model: m });
+      toast(r.say, !r.ok); addMsg('bot', r.say, 'model'); refreshStatus();
+    });
+  }
+
+  refreshStatus(); refreshTvStatus(); loadWeather(); setInterval(refreshStatus, 15000);
+</script>
+</body>
+</html>

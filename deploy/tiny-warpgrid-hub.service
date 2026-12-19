@@ -1,0 +1,18 @@
+[Unit]
+Description=WarpGrid Edge Home Hub (PWA + Voice + TCL TV + Alexa + Creality K2 Plus)
+After=network-online.target warpgrid-edge.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/warpgrid-edge
+Environment=WG_DB=/var/lib/warpgrid-edge/agent.db
+Environment=WG_EDGE_URL=http://127.0.0.1:8888/v1
+Environment=WG_MODELS_DIR=/opt/warpgrid-edge/models
+ExecStart=/usr/bin/python3 /opt/warpgrid-edge/hub/web_server.py --host 0.0.0.0 --port 8080
+Restart=on-failure
+RestartSec=3
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050a0e"/>
+      <stop offset="100%" stop-color="#0b1824"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="40" y="40" width="1120" height="550" rx="18" fill="#0b141c" stroke="#1e364a" stroke-width="2"/>
+  <circle cx="96" cy="96" r="9" fill="#10b981"/>
+  <circle cx="122" cy="96" r="9" fill="#22d3ee"/>
+  <circle cx="148" cy="96" r="9" fill="#f59e0b"/>
+  <text x="176" y="103" fill="#92a9bc" font-family="monospace" font-size="20" font-weight="700">TINY-WARPGRID · BUILT ON CG-LAB/WARPGRID · ARM64 EDGE AI</text>
+  <text x="88" y="210" fill="#e8f1f5" font-family="sans-serif" font-size="66" font-weight="700">Bare-Metal Local AI</text>
+  <text x="88" y="286" fill="url(#accent)" font-family="sans-serif" font-size="66" font-weight="700">on Raspberry Pi &amp; $30 SBCs.</text>
+  <text x="88" y="352" fill="#92a9bc" font-family="sans-serif" font-size="26">13.8x ARMv8.0-A NEON speedup · Vocab-Pruned Gemma-4 (-50% RAM) · Home Hub PWA &amp; TV App</text>
+  <rect x="88" y="410" width="318" height="54" rx="10" fill="#0f232e" stroke="#10b981" stroke-width="1.5"/>
+  <text x="247" y="445" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="21" font-weight="700">3.85 tok/s · 13.8x NEON</text>
+  <rect x="426" y="410" width="336" height="54" rx="10" fill="#0f232e" stroke="#22d3ee" stroke-width="1.5"/>
+  <text x="594" y="445" text-anchor="middle" fill="#22d3ee" font-family="monospace" font-size="21" font-weight="700">20/20 (100%) JSON TOOLS</text>
+  <rect x="782" y="410" width="330" height="54" rx="10" fill="#0f232e" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="947" y="445" text-anchor="middle" fill="#f59e0b" font-family="monospace" font-size="21" font-weight="700">GEMMA-4: -50% RAM / -85% HEAD</text>
+  <text x="88" y="538" fill="#6c8599" font-family="monospace" font-size="20">eduardopin.github.io/tiny-warpgrid · PolyForm Noncommercial 1.0.0 · Powered by cg-lab/warpgrid</text>
+</svg>

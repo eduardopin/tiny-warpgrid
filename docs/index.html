@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tiny-WarpGrid — Bare-Metal Local AI for Raspberry Pi, KickPi, Banana Pi &amp; Radxa</title>
+  <meta name="description" content="Turn a $30 ARM64 board into a 100% private Local AI brain, Home Hub PWA, 10-foot Living Room TV dashboard, Voice Assistant, and 3D-printer guardian. Built 100% upon cg-lab/warpgrid with 13.8x ARMv8.0-A NEON kernels and vocab-pruned Gemma-4.">
+  <meta name="keywords" content="Tiny-WarpGrid, WarpGrid, cg-lab, Local AI, Edge AI, Raspberry Pi AI, KickPi K2B, Banana Pi, Radxa, Orange Pi, ARM64 NEON, Gemma 4, Llama 3.2, Self-Hosted AI, Smart Home AI, Home Hub PWA, Offline Assistant">
+  <meta name="author" content="Eduardo Pin">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://eduardopin.github.io/tiny-warpgrid/">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tiny-WarpGrid">
+  <meta property="og:title" content="Tiny-WarpGrid — Bare-Metal Local AI on Raspberry Pi &amp; $30 SBCs">
+  <meta property="og:description" content="13.8x ARMv8.0-A NEON speedup, vocab-pruned Gemma-4 (-50% RAM, -85% LM Head), 20/20 JSON tool accuracy, Home Hub PWA + 10-foot TV app. Built upon cg-lab/warpgrid.">
+  <meta property="og:url" content="https://eduardopin.github.io/tiny-warpgrid/">
+  <meta property="og:image" content="https://eduardopin.github.io/tiny-warpgrid/og-card.svg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tiny-WarpGrid — Bare-Metal Local AI on Raspberry Pi &amp; $30 ARM64 Boards">
+  <meta name="twitter:description" content="3.85 tok/s on Cortex-A53 DDR3, Gemma-4 vocab-pruned to 1.44 GB, 100% JSON tool accuracy, Home Hub PWA + TV App + LAN Burst to cg-lab/warpgrid.">
+  <meta name="twitter:image" content="https://eduardopin.github.io/tiny-warpgrid/og-card.svg">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Tiny-WarpGrid",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux ARM64 (Raspberry Pi OS, Armbian, Debian, Ubuntu)",
+    "softwareVersion": "0.1.0",
+    "url": "https://eduardopin.github.io/tiny-warpgrid/",
+    "codeRepository": "https://github.com/eduardopin/tiny-warpgrid",
+    "license": "https://polyformproject.org/licenses/noncommercial/1.0.0",
+    "programmingLanguage": "C++20, Python",
+    "keywords": "Local AI, Edge AI, WarpGrid, Raspberry Pi, KickPi, Banana Pi, Radxa, ARM64 NEON, Gemma 4, Llama 3.2",
+    "description": "Turnkey Local AI appliance, Home Hub PWA, 10-foot Living Room TV dashboard, and ARMv8.0-A NEON edge runtime built upon cg-lab/warpgrid.",
+    "author": {
+      "@type": "Person",
+      "name": "Eduardo Pin",
+      "url": "https://github.com/eduardopin"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #050a0e;
+      --surface: #0b141c;
+      --surface-2: #101e2a;
+      --surface-3: #142736;
+      --border: #1b2f40;
+      --border-strong: #2a4860;
+      --fg: #eaf3f7;
+      --muted: #93abc0;
+      --subtle: #6c8599;
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.12);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.13);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.13);
+      --violet: #a78bfa;
+      --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+      --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.6;
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 211, 238, 0.14), transparent 65%),
+        radial-gradient(ellipse 50% 35% at 85% 20%, rgba(16, 185, 129, 0.08), transparent 60%),
+        linear-gradient(to right, rgba(27, 47, 64, 0.24) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(27, 47, 64, 0.24) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 52px 52px, 52px 52px;
+      overflow-x: hidden;
+    }
+
+    ::selection { background: var(--cyan); color: var(--bg); }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .container { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
+
+    /* Navbar */
+    .nav {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(5, 10, 14, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 14px 0; flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-display); font-weight: 700; font-size: 1.12rem;
+      color: var(--fg); letter-spacing: -0.02em;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-dot {
+      width: 11px; height: 11px; border-radius: 3px;
+      background: linear-gradient(135deg, var(--cyan), var(--emerald));
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.7);
+    }
+    .nav-links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; font-size: 0.92rem; }
+    .nav-links a { color: var(--muted); font-weight: 500; transition: color 180ms var(--ease); }
+    .nav-links a:hover { color: var(--fg); text-decoration: none; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .lang-toggle {
+      display: inline-flex; border: 1px solid var(--border-strong);
+      border-radius: 999px; background: var(--surface); padding: 2px;
+    }
+    .lang-btn {
+      border: 0; background: transparent; color: var(--muted);
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer;
+      transition: all 180ms var(--ease);
+    }
+    .lang-btn.active { background: var(--cyan); color: var(--bg); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.92rem;
+      border: 1px solid transparent; cursor: pointer;
+      transition: transform 180ms var(--ease), background 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), #38bdf8);
+      color: var(--bg); box-shadow: 0 6px 24px rgba(34, 211, 238, 0.28);
+    }
+    .btn-primary:hover { box-shadow: 0 10px 30px rgba(34, 211, 238, 0.4); }
+    .btn-ghost {
+      background: var(--surface); color: var(--fg); border-color: var(--border-strong);
+    }
+    .btn-ghost:hover { border-color: var(--cyan); background: var(--surface-2); }
+    .btn-star {
+      background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45);
+    }
+    .btn-star:hover { background: rgba(245, 158, 11, 0.24); border-color: var(--amber); }
+
+    /* Hero */
+    .hero { padding: 56px 0 40px; }
+    .hero-grid {
+      display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr); gap: 36px; align-items: start;
+    }
+    .hero-grid > *, .grid-2 > *, .grid-3 > *, .grid-4 > * { min-width: 0; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--muted);
+    }
+    .pill.cyan { border-color: rgba(34, 211, 238, 0.45); background: var(--cyan-soft); color: var(--cyan); }
+    .pill.emerald { border-color: rgba(16, 185, 129, 0.45); background: var(--emerald-soft); color: var(--emerald); }
+    .pill.amber { border-color: rgba(245, 158, 11, 0.45); background: var(--amber-soft); color: #fcd34d; }
+
+    h1 {
+      font-family: var(--font-display); font-weight: 700;
+      font-size: clamp(2.25rem, 4.4vw, 3.6rem);
+      line-height: 1.07; letter-spacing: -0.03em; margin: 0 0 18px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--cyan) 0%, var(--emerald) 60%, #a7f3d0 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .lead { color: var(--muted); font-size: 1.08rem; max-width: 60ch; margin: 0 0 24px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+
+    /* Quick install widget */
+    .install-box {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 14px; padding: 14px 16px; max-width: 100%; overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    .install-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .itab {
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); font-family: var(--font-mono); font-size: 0.75rem;
+      padding: 5px 10px; border-radius: 8px; cursor: pointer;
+    }
+    .itab.active { background: var(--cyan-soft); border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+    .cmd-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #04080c; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; min-width: 0;
+    }
+    .cmd-row code {
+      flex: 1; min-width: 0;
+      font-family: var(--font-mono); font-size: 0.82rem; color: #c7f9ff;
+      overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+    }
+    .copy-btn {
+      flex-shrink: 0; background: var(--surface-2); border: 1px solid var(--border-strong);
+      color: var(--fg); font-family: var(--font-mono); font-size: 0.76rem; font-weight: 700;
+      padding: 6px 11px; border-radius: 8px; cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* Live SBC Cockpit Card */
+    .cockpit {
+      background: linear-gradient(180deg, #0d1a24 0%, #081118 100%);
+      border: 1px solid var(--border-strong); border-radius: 18px; padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      position: relative;
+    }
+    .cockpit-head {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px;
+    }
+    .leds { display: flex; align-items: center; gap: 7px; }
+    .led { width: 9px; height: 9px; border-radius: 50%; }
+    .led.g { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .led.c { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+    .led.a { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi {
+      background: rgba(5, 10, 14, 0.72); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .kpi-label { font-family: var(--font-mono); font-size: 0.7rem; color: var(--subtle); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-family: var(--font-display); font-size: 1.55rem; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+    .kpi-sub { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .sim-box {
+      background: #04080c; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    }
+    .sim-prompts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .sim-chip {
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--muted); font-size: 0.76rem; padding: 5px 9px; border-radius: 8px; cursor: pointer;
+    }
+    .sim-chip.active, .sim-chip:hover { border-color: var(--cyan); color: var(--fg); background: var(--cyan-soft); }
+    .sim-json {
+      margin: 0; font-family: var(--font-mono); font-size: 0.77rem; line-height: 1.5;
+      color: #a7f3d0; white-space: pre-wrap; word-break: break-word;
+    }
+
+    /* Sections */
+    section { padding: 54px 0; }
+    .sec-eyebrow {
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); margin-bottom: 8px;
+    }
+    h2 {
+      font-family: var(--font-display); font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.15; letter-spacing: -0.025em; margin: 0 0 12px;
+    }
+    .sec-lead { color: var(--muted); max-width: 68ch; margin: 0 0 28px; }
+
+    /* Credit Banner */
+    .credit-banner {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.11), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 16px;
+      padding: 24px 26px; display: flex; align-items: center; justify-content: space-between;
+      gap: 24px; flex-wrap: wrap;
+    }
+    .credit-banner h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 1.28rem; }
+    .credit-banner p { margin: 0; color: var(--muted); max-width: 72ch; font-size: 0.96rem; }
+
+    /* Cards Grid */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px;
+      transition: border-color 180ms var(--ease), transform 180ms var(--ease);
+    }
+    .card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .card-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.15rem; margin-bottom: 14px;
+      background: var(--surface-2); border: 1px solid var(--border-strong);
+    }
+    .card h3 { font-family: var(--font-display); font-size: 1.08rem; margin: 0 0 8px; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+
+    /* Benchmark Visual Bars */
+    .bench-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 26px;
+    }
+    .bar-group { margin-bottom: 22px; }
+    .bar-group:last-child { margin-bottom: 0; }
+    .bar-meta {
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 0.9rem; margin-bottom: 6px;
+    }
+    .bar-track {
+      height: 12px; border-radius: 999px; background: #071018;
+      border: 1px solid var(--border); overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-fill.muted { background: #334e66; }
+    .bar-fill.cyan { background: linear-gradient(90deg, #0ea5e9, #22d3ee); }
+    .bar-fill.emerald { background: linear-gradient(90deg, #059669, #10b981); }
+    .bar-fill.amber { background: linear-gradient(90deg, #d97706, #fbbf24); }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto; border: 1px solid var(--border); border-radius: 14px;
+      background: var(--surface);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+    th {
+      background: var(--surface-2); color: var(--muted); font-family: var(--font-mono);
+      font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    tr:last-child td { border-bottom: 0; }
+
+    /* Board Badges */
+    .board-strip { display: flex; flex-wrap: wrap; gap: 10px; }
+    .board-tag {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 10px 15px; font-weight: 600; font-size: 0.9rem;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .board-tag small { color: var(--subtle); font-family: var(--font-mono); font-weight: 500; }
+
+    /* Downloads */
+    .dl-card {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 16px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .dl-size {
+      font-family: var(--font-mono); font-size: 0.78rem; color: var(--cyan);
+      background: var(--cyan-soft); border: 1px solid rgba(34,211,238,0.35);
+      padding: 3px 9px; border-radius: 999px; display: inline-block;
+    }
+
+    /* CTA & Hashtags */
+    .cta-box {
+      background: linear-gradient(135deg, #0b1b26 0%, #09151e 100%);
+      border: 1px solid rgba(34, 211, 238, 0.4); border-radius: 20px;
+      padding: 38px 30px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .cta-box h2 { margin-bottom: 12px; }
+    .cta-box p { color: var(--muted); max-width: 62ch; margin: 0 auto 24px; }
+    .hashtags {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px;
+    }
+    .tag {
+      font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted);
+      background: rgba(5, 10, 14, 0.7); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 999px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 34px 0 46px;
+      color: var(--subtle); font-size: 0.88rem;
+    }
+    .foot-inner {
+      display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid, .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 600px) {
+      .hero { padding: 32px 0 28px; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .cockpit-head { flex-wrap: wrap; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Tiny-WarpGrid</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#why" data-i18n="nav_why">Why Revolutionary</a>
+        <a href="#benchmarks" data-i18n="nav_bench">Benchmarks</a>
+        <a href="#downloads" data-i18n="nav_dl">Downloads</a>
+        <a href="#integrations" data-i18n="nav_int">Hub &amp; TV App</a>
+        <a href="#ecosystem" data-i18n="nav_eco">CG/lab WarpGrid</a>
+      </nav>
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+          <button class="lang-btn" id="btn-pt" onclick="setLang('pt')">PT-BR</button>
+        </div>
+        <a class="btn btn-star" href="https://github.com/eduardopin/tiny-warpgrid" target="_blank" rel="noopener">
+          ★ <span data-i18n="nav_star">Star on GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill-row">
+            <span class="pill cyan">⚡ <span data-i18n="pill_credit">Built 100% upon cg-lab/warpgrid</span></span>
+            <span class="pill emerald">ARMv8.0-A NEON · 13.8×</span>
+            <span class="pill amber">PolyForm Noncommercial 1.0.0</span>
+          </div>
+          <h1 data-i18n-html="hero_title">Bare-Metal Local AI on <span class="grad">Raspberry Pi &amp; $30 SBCs.</span></h1>
+          <p class="lead" data-i18n="hero_lead">
+            Turn a 4 GB KickPi, Raspberry Pi, Banana Pi, Radxa, or Orange Pi into an always-on, 100% private AI brain, Home Hub PWA, 10-foot Living Room TV dashboard, Voice Assistant, and 3D-printer guardian — with native LAN Burst to cg-lab/warpgrid.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#downloads" data-i18n="cta_download">Download v0.1.0 Turnkey Pack</a>
+            <a class="btn btn-ghost" href="https://github.com/eduardopin/tiny-warpgrid" target="_blank" rel="noopener" data-i18n="cta_repo">Explore GitHub Repo →</a>
+          </div>
+
+          <div class="install-box">
+            <div class="install-tabs" role="tablist">
+              <button class="itab active" id="tab-llama" onclick="pickInstall('llama')">Llama-3.2-1B Q4_0 (671 MB · 3.85 tok/s)</button>
+              <button class="itab" id="tab-gemma" onclick="pickInstall('gemma')">Gemma-4-E2B Pruned (1.44 GB · 2.47 tok/s)</button>
+              <button class="itab" id="tab-both" onclick="pickInstall('both')">Both Models</button>
+            </div>
+            <div class="cmd-row">
+              <code id="install-cmd">curl -fsSL https://raw.githubusercontent.com/eduardopin/tiny-warpgrid/main/deploy/install.sh | bash</code>
+              <button class="copy-btn" id="copy-btn" onclick="copyCmd()">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE INTERACTIVE SBC COCKPIT -->
+        <aside class="cockpit" aria-label="Measured SBC telemetry and interactive tool router preview">
+          <div class="cockpit-head">
+            <div class="leds">
+              <span class="led g"></span><span class="led c"></span><span class="led a"></span>
+              <span class="mono" style="font-size:0.78rem;color:var(--muted);margin-left:6px;">KICKPI K2B · 4× CORTEX-A53 · 4 GB DDR3</span>
+            </div>
+            <span class="mono" style="font-size:0.74rem;color:var(--emerald);">LIVE SILICON</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="kpi_speed">NEON Decode Speedup</div>
+              <div class="kpi-val" style="color:var(--cyan);">13.8×</div>
+              <div class="kpi-sub">0.28 → 3.85 tok/s (Llama-1B)</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="kpi_tool">JSON Tool Accuracy</div>
+              <div class="kpi-val" style="color:var(--emerald);">20 / 20</div>
+              <div class="kpi-sub">100.0% schema-locked</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="kpi_gemma">Gemma-4 Vocab Prune</div>
+              <div class="kpi-val" style="color:var(--amber);">-50% RAM</div>
+              <div class="kpi-sub">2.84 → 1.44 GB · -85% Head</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="kpi_swap">20-Turn Swap Used</div>
+              <div class="kpi-val" style="color:var(--fg);">0.1 MiB</div>
+              <div class="kpi-sub">3.53 GiB RAM still free</div>
+            </div>
+          </div>
+
+          <div class="sim-box">
+            <div class="mono" style="font-size:0.72rem;color:var(--subtle);margin-bottom:8px;" data-i18n="sim_label">TRY DETERMINISTIC JSON-SCHEMA ROUTING:</div>
+            <div class="sim-prompts">
+              <button class="sim-chip active" onclick="showSim(0,this)" data-i18n="sim_p0">💡 Living room light</button>
+              <button class="sim-chip" onclick="showSim(1,this)" data-i18n="sim_p1">🖨️ Check K2 Plus</button>
+              <button class="sim-chip" onclick="showSim(2,this)" data-i18n="sim_p2">📺 YouTube on TV</button>
+              <button class="sim-chip" onclick="showSim(3,this)" data-i18n="sim_p3">🚀 Burst to GPU</button>
+            </div>
+            <pre class="sim-json" id="sim-out"></pre>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- CG-LAB CREDIT BANNER -->
+    <section style="padding: 16px 0 40px;">
+      <div class="container">
+        <div class="credit-banner">
+          <div>
+            <h3 data-i18n="credit_h">🏆 Built 100% Upon cg-lab/warpgrid — Full Credits to CG/lab</h3>
+            <p data-i18n="credit_p">
+              Tiny-WarpGrid is completely based on CG/lab's bare-metal C++20 WarpGrid inference engine (Apache 2.0) and is especially recommended as the 5-Watt always-on edge companion to a full cg-lab/warpgrid GPU server on your LAN.
+            </p>
+          </div>
+          <a class="btn btn-primary" href="https://github.com/cglab-public/warpgrid" target="_blank" rel="noopener">
+            ★ cglab-public/warpgrid
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHY REVOLUTIONARY -->
+    <section id="why">
+      <div class="container">
+        <div class="sec-eyebrow" data-i18n="why_eye">THE BREAKTHROUGH</div>
+        <h2 data-i18n="why_h">Why Tiny-WarpGrid Changes Edge AI Forever</h2>
+        <p class="sec-lead" data-i18n="why_lead">
+          No cloud subscriptions. No privacy leaks. No $1,500 GPU required just to run a rock-solid personal assistant, smart home hub, and voice agent in your living room.
+        </p>
+
+        <div class="grid-4">
+          <article class="card">
+            <div class="card-icon">⚙️</div>
+            <h3 data-i18n="c1_h">ARMv8.0-A Baseline NEON</h3>
+            <p data-i18n="c1_p">Hand-tuned vmull_s8 / vmlal_s8 / vpadalq_s16 INT8 kernels with hoisted weight decode. Zero dotprod or i8mm required — zero SIGILL crashes even on humble Cortex-A53 chips.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">✂️</div>
+            <h3 data-i18n="c2_h">Vocab-Pruned Gemma 4</h3>
+            <p data-i18n="c2_p">Our Kaggle BPE-closure pruner slashes Gemma-4-E2B from 262K to 58.8K PT+EN tokens, slicing embed_tokens &amp; PLE tables for -50% RAM/disk and -85% LM Head latency.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🎯</div>
+            <h3 data-i18n="c3_h">100% Grammar-Locked Tools</h3>
+            <p data-i18n="c3_p">WarpGrid's native json_schema grammar compiles all 14 home tools (96 schema nodes) directly into token sampling — delivering 20/20 valid JSON tool calls on a 1B model.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🚀</div>
+            <h3 data-i18n="c4_h">LAN Burst to cg-lab/warpgrid</h3>
+            <p data-i18n="c4_p">Runs at 5W 24/7 on your SBC and transparently escalates coding or 256K-context prompts to your PC running cg-lab/warpgrid whenever it wakes up on your LAN.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS -->
+    <section id="benchmarks">
+      <div class="container">
+        <div class="sec-eyebrow" data-i18n="bench_eye">MEASURED ON REAL $30 SILICON</div>
+        <h2 data-i18n="bench_h">Zero Estimates. Every Number Proven on KickPi K2B.</h2>
+        <p class="sec-lead" data-i18n="bench_lead">
+          Allwinner H618 (4× Cortex-A53 @ 1.416 GHz, ARMv8.0-A, NO dotprod/i8mm), 3.8 GiB DDR3 measured at 4.27 GB/s multi-thread ceiling. Faster boards like Raspberry Pi 5 &amp; Orange Pi 5 run 3–6× faster!
+        </p>
+
+        <div class="grid-2">
+          <div class="bench-panel">
+            <h3 style="margin:0 0 18px;font-family:var(--font-display);" data-i18n="b1_h">Llama-3.2-1B-PT-EN Decode Speedup (13.8×)</h3>
+            <div class="bar-group">
+              <div class="bar-meta"><span>Scalar Baseline (Q4_K_M)</span><strong class="mono">0.28 tok/s</strong></div>
+              <div class="bar-track"><div class="bar-fill muted" style="width:7%;"></div></div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-meta"><span>ARM-NEON-V8 v1 (Q4_K_M)</span><strong class="mono">3.34 tok/s (+11.3×)</strong></div>
+              <div class="bar-track"><div class="bar-fill cyan" style="width:86%;"></div></div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-meta"><span><strong>Pure Q4_0 + --spec-ngram (Winner)</strong></span><strong class="mono" style="color:var(--emerald);">3.85 tok/s (+13.8×)</strong></div>
+              <div class="bar-track"><div class="bar-fill emerald" style="width:100%;"></div></div>
+            </div>
+            <p class="mono" style="font-size:0.78rem;color:var(--subtle);margin:16px 0 0;">63% of theoretical DDR3 6.14 tok/s roof · 20/20 live JSON tool accuracy · 0.1 MiB swap</p>
+          </div>
+
+          <div class="bench-panel">
+            <h3 style="margin:0 0 18px;font-family:var(--font-display);" data-i18n="b2_h">Gemma-4-E2B Vocab Pruning (+81.6% Speed, -50% RAM)</h3>
+            <div class="bar-group">
+              <div class="bar-meta"><span>Original 262K Vocab (2.84 GB, 104 ms Head)</span><strong class="mono">1.36 tok/s</strong></div>
+              <div class="bar-track"><div class="bar-fill muted" style="width:55%;"></div></div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-meta"><span>ARM-NEON-V8 v2 + Latin Head Filter</span><strong class="mono">2.06 tok/s (+51.5%)</strong></div>
+              <div class="bar-track"><div class="bar-fill cyan" style="width:83%;"></div></div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-meta"><span><strong>Kaggle 58.8K Pruned (1.44 GB, 15.6 ms Head)</strong></span><strong class="mono" style="color:var(--amber);">2.47 tok/s (+81.6%)</strong></div>
+              <div class="bar-track"><div class="bar-fill amber" style="width:100%;"></div></div>
+            </div>
+            <p class="mono" style="font-size:0.78rem;color:var(--subtle);margin:16px 0 0;">66% of theoretical DDR3 3.75 tok/s roof · -85% LM Head latency · Fluent PT-BR &amp; EN</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPLETE PRODUCT / INTEGRATIONS -->
+    <section id="integrations">
+      <div class="container">
+        <div class="sec-eyebrow" data-i18n="int_eye">COMPLETE TURNKEY PRODUCT</div>
+        <h2 data-i18n="int_h">Not Just a Binary. A Complete AI Home Appliance.</h2>
+        <p class="sec-lead" data-i18n="int_lead">
+          Flash, boot, open port 8080 from your phone or cast /tv to your living room TV. Every integration runs locally with Python stdlib and zero cloud lock-in.
+        </p>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-icon">📱</div>
+            <h3 data-i18n="i1_h">Home Hub PWA Dashboard</h3>
+            <p data-i18n="i1_p">Installable web app for phones &amp; desktops with live voice/text chat, instant Llama-1B ↔ Gemma-4 switching, LAN device scanner, and live CPU/RAM/thermal gauges.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">📺</div>
+            <h3 data-i18n="i2_h">10-Foot Living Room TV App</h3>
+            <p data-i18n="i2_p">Cast /tv straight to TCL, Google TV, or Chromecast. Control volume, launch YouTube/Netflix/Spotify, and trigger Morning Briefing or Cinema Mode with one tap.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🔊</div>
+            <h3 data-i18n="i3_h">Alexa Echo Skill + BT TTS</h3>
+            <p data-i18n="i3_p">Built-in /api/alexa webhook for free personal Echo skills via Tailscale Funnel, with automatic >6.4s timeout protection that finishes &amp; speaks over Bluetooth.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🖨️</div>
+            <h3 data-i18n="i4_h">3D Printer Guardian (K2 Plus / Klipper)</h3>
+            <p data-i18n="i4_p">Live Moonraker nozzle/bed/chamber telemetry, ETA ring on your TV, webcam snapshots, failure alerts, and human-confirmed emergency pause.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🧠</div>
+            <h3 data-i18n="i5_h">Sovereign SQLite Memory &amp; Smart Home</h3>
+            <p data-i18n="i5_p">Personal memories, reminders, shopping list, workshop pantry inventory, Home Assistant REST bridge, and explicit safety confirmation for door locks.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">👁️</div>
+            <h3 data-i18n="i6_h">On-Demand Vision + LAN Watchdog</h3>
+            <p data-i18n="i6_p">Optional SmolVLM2-500M + go2rtc RTSP camera inspector, Pi-hole &amp; router uptime monitor, Open-Meteo weather, and zero-key DuckDuckGo web search.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD CENTER -->
+    <section id="downloads">
+      <div class="container">
+        <div class="sec-eyebrow" data-i18n="dl_eye">RELEASE v0.1.0 · DIRECT DOWNLOADS</div>
+        <h2 data-i18n="dl_h">Download the Complete Package &amp; Boot Local AI Today</h2>
+        <p class="sec-lead" data-i18n="dl_lead">
+          Prebuilt ARMv8.0-A NEON binary, both custom GGUF models we trained &amp; pruned, and the clean Armbian minimal OS image — all verified with SHA-256 checksums.
+        </p>
+
+        <div class="grid-4">
+          <div class="dl-card">
+            <div>
+              <span class="dl-size">1.9 MB · ARM64</span>
+              <h3 style="margin:12px 0 6px;font-family:var(--font-display);">warpgrid-nocuda-neon</h3>
+              <p style="margin:0;color:var(--muted);font-size:0.88rem;" data-i18n="d1_p">Universal ARMv8.0-A NEON inference engine binary. Runs on Pi 3/4/5, KickPi, Banana Pi, Radxa &amp; Orange Pi.</p>
+            </div>
+            <a class="btn btn-ghost" href="https://github.com/eduardopin/tiny-warpgrid/releases/download/v0.1.0/warpgrid-nocuda-neon-linux-arm64" data-i18n="btn_dl">Download →</a>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <span class="dl-size">671 MB · Q4_0</span>
+              <h3 style="margin:12px 0 6px;font-family:var(--font-display);">Llama-3.2-1B-PT-EN</h3>
+              <p style="margin:0;color:var(--muted);font-size:0.88rem;" data-i18n="d2_p">Our QLoRA-distilled PT/EN agent model. 3.85 tok/s on K2B, 20/20 (100%) JSON tool accuracy.</p>
+            </div>
+            <a class="btn btn-primary" href="https://github.com/eduardopin/tiny-warpgrid/releases/download/v0.1.0/Llama-3.2-1B-PT-EN-edge-Q4_0.gguf" data-i18n="btn_dl">Download →</a>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <span class="dl-size">1.44 GB · 58.8K Vocab</span>
+              <h3 style="margin:12px 0 6px;font-family:var(--font-display);">Gemma-4-E2B-PT-EN</h3>
+              <p style="margin:0;color:var(--muted);font-size:0.88rem;" data-i18n="d3_p">Our Kaggle vocab-pruned Gemma 4 (-50% RAM/disk, -85% LM Head, 2.47 tok/s fluent chat).</p>
+            </div>
+            <a class="btn btn-primary" href="https://github.com/eduardopin/tiny-warpgrid/releases/download/v0.1.0/gemma-4-E2B-PT-EN-Q4_0.gguf" data-i18n="btn_dl">Download →</a>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <span class="dl-size">408 MB · .img.xz</span>
+              <h3 style="margin:12px 0 6px;font-family:var(--font-display);">KickPi K2B OS Image</h3>
+              <p style="margin:0;color:var(--muted);font-size:0.88rem;" data-i18n="d4_p">Clean Armbian Debian 13 Trixie minimal image ready for our fail-closed scripts/flash_sdcard.sh.</p>
+            </div>
+            <a class="btn btn-ghost" href="https://github.com/eduardopin/tiny-warpgrid/releases/download/v0.1.0/Armbian_Kickpi-k2b-v2_trixie_6.18.68_minimal.img.xz" data-i18n="btn_dl">Download →</a>
+          </div>
+        </div>
+
+        <div style="margin-top:28px;">
+          <div class="sec-eyebrow" style="margin-bottom:12px;" data-i18n="boards_eye">COMPATIBLE ARM64 SINGLE-BOARD COMPUTERS</div>
+          <div class="board-strip">
+            <span class="board-tag">🍓 Raspberry Pi 5 / 4 / 3B+ / Zero 2W <small>BCM2712/2711/2837</small></span>
+            <span class="board-tag">⚡ KickPi K2B V1 &amp; V2 <small>Allwinner H618 · Verified</small></span>
+            <span class="board-tag">🍌 Banana Pi M4 / M5 / M7 <small>H618 / RK3588</small></span>
+            <span class="board-tag">🪨 Radxa Zero 3 / Rock 4 / Rock 5B <small>RK3566 / RK3588</small></span>
+            <span class="board-tag">🍊 Orange Pi Zero 3 / 5 / 5 Plus <small>H618 / RK3588</small></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ECOSYSTEM & LICENSING -->
+    <section id="ecosystem">
+      <div class="container">
+        <div class="sec-eyebrow" data-i18n="eco_eye">THE WARPGRID ECOSYSTEM</div>
+        <h2 data-i18n="eco_h">Even Stronger Together: Tiny-WarpGrid + cg-lab/warpgrid + MAKO</h2>
+        <div class="grid-3" style="margin-top:20px;">
+          <div class="card">
+            <span class="pill cyan" style="margin-bottom:12px;">UPSTREAM ENGINE · CG/LAB</span>
+            <h3>cg-lab/warpgrid</h3>
+            <p style="margin-bottom:14px;" data-i18n="e1_p">The bare-metal C++20 GPU engine (CUDA, ROCm, Metal) that Tiny-WarpGrid is built upon. Run it on your GPU PC for instant 256K LAN Burst.</p>
+            <a href="https://github.com/cglab-public/warpgrid" target="_blank" rel="noopener">github.com/cglab-public/warpgrid →</a>
+          </div>
+          <div class="card" style="border-color:rgba(16,185,129,0.45);">
+            <span class="pill emerald" style="margin-bottom:12px;">5W EDGE APPLIANCE</span>
+            <h3>Tiny-WarpGrid</h3>
+            <p style="margin-bottom:14px;" data-i18n="e2_p">Always-on ARM64 edge brain, Home Hub PWA, 10-foot TV app, Alexa/K2 Plus/Home Assistant integrations &amp; pruned SLMs.</p>
+            <a href="https://github.com/eduardopin/tiny-warpgrid" target="_blank" rel="noopener">github.com/eduardopin/tiny-warpgrid →</a>
+          </div>
+          <div class="card">
+            <span class="pill amber" style="margin-bottom:12px;">C++20 AGENTIC IDE</span>
+            <h3>MAKO Harness</h3>
+            <p style="margin-bottom:14px;" data-i18n="e3_p">Native C++20 24-bit terminal coding harness built for WarpGrid — 98.9% RadixPrefixCache hits, zero Node.js, Landlock + Seccomp.</p>
+            <a href="https://eduardopin.github.io/mako-harness/" target="_blank" rel="noopener">eduardopin.github.io/mako-harness →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAR & CONTRIBUTE CTA -->
+    <section>
+      <div class="container">
+        <div class="cta-box">
+          <div class="sec-eyebrow" data-i18n="cta_eye">JOIN THE EDGE AI REVOLUTION</div>
+          <h2 data-i18n="cta_h">Help Put Fast, Private Local AI on Every $30 Board.</h2>
+          <p data-i18n="cta_p">
+            Drop a ⭐ Star to help makers discover Tiny-WarpGrid, share your Raspberry Pi / Radxa / Orange Pi / Banana Pi benchmarks, or submit a PR for new languages &amp; smart-home connectors!
+          </p>
+          <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+            <a class="btn btn-star" href="https://github.com/eduardopin/tiny-warpgrid" target="_blank" rel="noopener">★ <span data-i18n="cta_star_btn">Star eduardopin/tiny-warpgrid</span></a>
+            <a class="btn btn-primary" href="https://github.com/eduardopin/tiny-warpgrid/issues/new?template=board_report.md" target="_blank" rel="noopener" data-i18n="cta_bench_btn">Submit Your Board Benchmark</a>
+            <a class="btn btn-ghost" href="https://github.com/cglab-public/warpgrid" target="_blank" rel="noopener">★ Star cg-lab/warpgrid</a>
+          </div>
+          <p style="margin-top:20px;font-size:0.84rem;color:var(--subtle);" data-i18n="lic_note">
+            Licensed under PolyForm Noncommercial 1.0.0 (free forever for personal, maker &amp; academic use; all commercial rights exclusively reserved by Eduardo Pin). Upstream WarpGrid engine © CG/lab (Apache 2.0).
+          </p>
+          <div class="hashtags">
+            <span class="tag">#LocalAI</span><span class="tag">#EdgeAI</span><span class="tag">#WarpGrid</span>
+            <span class="tag">#TinyWarpGrid</span><span class="tag">#RaspberryPi</span><span class="tag">#KickPi</span>
+            <span class="tag">#BananaPi</span><span class="tag">#Radxa</span><span class="tag">#OrangePi</span>
+            <span class="tag">#ARM64</span><span class="tag">#NEON</span><span class="tag">#Gemma4</span>
+            <span class="tag">#Llama3</span><span class="tag">#SmartHome</span><span class="tag">#SelfHosted</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-inner">
+      <div>© 2026 Eduardo Pin · <strong>Tiny-WarpGrid</strong> · Built with gratitude upon <a href="https://github.com/cglab-public/warpgrid" target="_blank" rel="noopener">CG/lab WarpGrid</a></div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;">
+        <a href="https://github.com/eduardopin/tiny-warpgrid/blob/main/LICENSE">License (PolyForm NC 1.0)</a>
+        <a href="https://github.com/eduardopin/tiny-warpgrid/blob/main/CONTRIBUTING.md">Contributing &amp; CLA</a>
+        <a href="https://github.com/eduardopin/tiny-warpgrid/blob/main/NOTICE">CG/lab Attribution</a>
+        <a href="https://github.com/eduardopin/tiny-warpgrid/releases/tag/v0.1.0">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const INSTALL_CMDS = {
+      llama: "curl -fsSL https://raw.githubusercontent.com/eduardopin/tiny-warpgrid/main/deploy/install.sh | bash",
+      gemma: "MODEL=gemma4 curl -fsSL https://raw.githubusercontent.com/eduardopin/tiny-warpgrid/main/deploy/install.sh | bash",
+      both:  "MODEL=both curl -fsSL https://raw.githubusercontent.com/eduardopin/tiny-warpgrid/main/deploy/install.sh | bash"
+    };
+
+    const SIM_OUTPUTS = [
+      `// Prompt: "Turn on the living room light at 40%"\n{\n  "tool": "home_control",\n  "args": { "target": "living_room_light", "action": "set", "level": 40 }\n}\n// ✓ Validated by WarpGrid json_schema grammar · 3.85 tok/s · 0 MiB swap`,
+      `// Prompt: "Check if my Creality K2 Plus print turned into spaghetti"\n{\n  "tool": "printer_k2plus",\n  "args": { "action": "inspect", "check_spaghetti": true }\n}\n// ✓ Queries Moonraker :7125 + optional SmolVLM2 frame · Human confirm before pause`,
+      `// Prompt: "Play lo-fi jazz on YouTube on the living room TV"\n{\n  "tool": "tv_youtube_cast",\n  "args": { "query": "lo-fi jazz live", "device": "Living Room TV" }\n}\n// ✓ Zero API keys · Casts directly via local Hub PWA + catt`,
+      `// Prompt: "Refactor this 200-line C++20 lock-free ring buffer"\n{\n  "tool": "escalate",\n  "args": { "reason": "deep_coding", "target": "cg-lab/warpgrid" }\n}\n// 🚀 LAN Burst -> GPU PC running cg-lab/warpgrid (256K ctx Qwen4-35B-A3B)`
+    ];
+
+    const I18N = {
+      en: {
+        nav_why: "Why Revolutionary", nav_bench: "Benchmarks", nav_dl: "Downloads",
+        nav_int: "Hub & TV App", nav_eco: "CG/lab WarpGrid", nav_star: "Star on GitHub",
+        pill_credit: "Built 100% upon cg-lab/warpgrid",
+        hero_title: 'Bare-Metal Local AI on <span class="grad">Raspberry Pi &amp; $30 SBCs.</span>',
+        hero_lead: "Turn a 4 GB KickPi, Raspberry Pi, Banana Pi, Radxa, or Orange Pi into an always-on, 100% private AI brain, Home Hub PWA, 10-foot Living Room TV dashboard, Voice Assistant, and 3D-printer guardian — with native LAN Burst to cg-lab/warpgrid.",
+        cta_download: "Download v0.1.0 Turnkey Pack", cta_repo: "Explore GitHub Repo →",
+        kpi_speed: "NEON Decode Speedup", kpi_tool: "JSON Tool Accuracy",
+        kpi_gemma: "Gemma-4 Vocab Prune", kpi_swap: "20-Turn Swap Used",
+        sim_label: "TRY DETERMINISTIC JSON-SCHEMA ROUTING:",
+        sim_p0: "💡 Living room light", sim_p1: "🖨️ Check K2 Plus", sim_p2: "📺 YouTube on TV", sim_p3: "🚀 Burst to GPU",
+        credit_h: "🏆 Built 100% Upon cg-lab/warpgrid — Full Credits to CG/lab",
+        credit_p: "Tiny-WarpGrid is completely based on CG/lab's bare-metal C++20 WarpGrid inference engine (Apache 2.0) and is especially recommended as the 5-Watt always-on edge companion to a full cg-lab/warpgrid GPU server on your LAN.",
+        why_eye: "THE BREAKTHROUGH", why_h: "Why Tiny-WarpGrid Changes Edge AI Forever",
+        why_lead: "No cloud subscriptions. No privacy leaks. No $1,500 GPU required just to run a rock-solid personal assistant, smart home hub, and voice agent in your living room.",
+        c1_h: "ARMv8.0-A Baseline NEON", c1_p: "Hand-tuned vmull_s8 / vmlal_s8 / vpadalq_s16 INT8 kernels with hoisted weight decode. Zero dotprod or i8mm required — zero SIGILL crashes even on humble Cortex-A53 chips.",
+        c2_h: "Vocab-Pruned Gemma 4", c2_p: "Our Kaggle BPE-closure pruner slashes Gemma-4-E2B from 262K to 58.8K PT+EN tokens, slicing embed_tokens & PLE tables for -50% RAM/disk and -85% LM Head latency.",
+        c3_h: "100% Grammar-Locked Tools", c3_p: "WarpGrid's native json_schema grammar compiles all 14 home tools (96 schema nodes) directly into token sampling — delivering 20/20 valid JSON tool calls on a 1B model.",
+        c4_h: "LAN Burst to cg-lab/warpgrid", c4_p: "Runs at 5W 24/7 on your SBC and transparently escalates coding or 256K-context prompts to your PC running cg-lab/warpgrid whenever it wakes up on your LAN.",
+        bench_eye: "MEASURED ON REAL $30 SILICON", bench_h: "Zero Estimates. Every Number Proven on KickPi K2B.",
+        bench_lead: "Allwinner H618 (4× Cortex-A53 @ 1.416 GHz, ARMv8.0-A, NO dotprod/i8mm), 3.8 GiB DDR3 measured at 4.27 GB/s multi-thread ceiling. Faster boards like Raspberry Pi 5 & Orange Pi 5 run 3–6× faster!",
+        b1_h: "Llama-3.2-1B-PT-EN Decode Speedup (13.8×)", b2_h: "Gemma-4-E2B Vocab Pruning (+81.6% Speed, -50% RAM)",
+        int_eye: "COMPLETE TURNKEY PRODUCT", int_h: "Not Just a Binary. A Complete AI Home Appliance.",
+        int_lead: "Flash, boot, open port 8080 from your phone or cast /tv to your living room TV. Every integration runs locally with Python stdlib and zero cloud lock-in.",
+        i1_h: "Home Hub PWA Dashboard", i1_p: "Installable web app for phones & desktops with live voice/text chat, instant Llama-1B ↔ Gemma-4 switching, LAN device scanner, and live CPU/RAM/thermal gauges.",
+        i2_h: "10-Foot Living Room TV App", i2_p: "Cast /tv straight to TCL, Google TV, or Chromecast. Control volume, launch YouTube/Netflix/Spotify, and trigger Morning Briefing or Cinema Mode with one tap.",
+        i3_h: "Alexa Echo Skill + BT TTS", i3_p: "Built-in /api/alexa webhook for free personal Echo skills via Tailscale Funnel, with automatic >6.4s timeout protection that finishes & speaks over Bluetooth.",
+        i4_h: "3D Printer Guardian (K2 Plus / Klipper)", i4_p: "Live Moonraker nozzle/bed/chamber telemetry, ETA ring on your TV, webcam snapshots, failure alerts, and human-confirmed emergency pause.",
+        i5_h: "Sovereign SQLite Memory & Smart Home", i5_p: "Personal memories, reminders, shopping list, workshop pantry inventory, Home Assistant REST bridge, and explicit safety confirmation for door locks.",
+        i6_h: "On-Demand Vision + LAN Watchdog", i6_p: "Optional SmolVLM2-500M + go2rtc RTSP camera inspector, Pi-hole & router uptime monitor, Open-Meteo weather, and zero-key DuckDuckGo web search.",
+        dl_eye: "RELEASE v0.1.0 · DIRECT DOWNLOADS", dl_h: "Download the Complete Package & Boot Local AI Today",
+        dl_lead: "Prebuilt ARMv8.0-A NEON binary, both custom GGUF models we trained & pruned, and the clean Armbian minimal OS image — all verified with SHA-256 checksums.",
+        d1_p: "Universal ARMv8.0-A NEON inference engine binary. Runs on Pi 3/4/5, KickPi, Banana Pi, Radxa & Orange Pi.",
+        d2_p: "Our QLoRA-distilled PT/EN agent model. 3.85 tok/s on K2B, 20/20 (100%) JSON tool accuracy.",
+        d3_p: "Our Kaggle vocab-pruned Gemma 4 (-50% RAM/disk, -85% LM Head, 2.47 tok/s fluent chat).",
+        d4_p: "Clean Armbian Debian 13 Trixie minimal image ready for our fail-closed scripts/flash_sdcard.sh.",
+        btn_dl: "Download →", boards_eye: "COMPATIBLE ARM64 SINGLE-BOARD COMPUTERS",
+        eco_eye: "THE WARPGRID ECOSYSTEM", eco_h: "Even Stronger Together: Tiny-WarpGrid + cg-lab/warpgrid + MAKO",
+        e1_p: "The bare-metal C++20 GPU engine (CUDA, ROCm, Metal) that Tiny-WarpGrid is built upon. Run it on your GPU PC for instant 256K LAN Burst.",
+        e2_p: "Always-on ARM64 edge brain, Home Hub PWA, 10-foot TV app, Alexa/K2 Plus/Home Assistant integrations & pruned SLMs.",
+        e3_p: "Native C++20 24-bit terminal coding harness built for WarpGrid — 98.9% RadixPrefixCache hits, zero Node.js, Landlock + Seccomp.",
+        cta_eye: "JOIN THE EDGE AI REVOLUTION", cta_h: "Help Put Fast, Private Local AI on Every $30 Board.",
+        cta_p: "Drop a ⭐ Star to help makers discover Tiny-WarpGrid, share your Raspberry Pi / Radxa / Orange Pi / Banana Pi benchmarks, or submit a PR for new languages & smart-home connectors!",
+        cta_star_btn: "Star eduardopin/tiny-warpgrid", cta_bench_btn: "Submit Your Board Benchmark",
+        lic_note: "Licensed under PolyForm Noncommercial 1.0.0 (free forever for personal, maker & academic use; all commercial rights exclusively reserved by Eduardo Pin). Upstream WarpGrid engine © CG/lab (Apache 2.0)."
+      },
+      pt: {
+        nav_why: "Por que Revoluciona", nav_bench: "Benchmarks", nav_dl: "Downloads",
+        nav_int: "Hub & App TV", nav_eco: "CG/lab WarpGrid", nav_star: "Dar Estrela",
+        pill_credit: "100% baseado no cg-lab/warpgrid",
+        hero_title: 'IA Local Bare-Metal em <span class="grad">Raspberry Pi e Placas de US$ 30.</span>',
+        hero_lead: "Transforme um KickPi, Raspberry Pi, Banana Pi, Radxa ou Orange Pi de 4 GB em um cérebro de IA 100% privado e ligado 24/7, com Home Hub PWA, app de TV de sala, Alexa e guardião de impressora 3D — com LAN Burst nativo para o cg-lab/warpgrid.",
+        cta_download: "Baixar Pacote Completo v0.1.0", cta_repo: "Explorar Repositório →",
+        kpi_speed: "Aceleração NEON", kpi_tool: "Precisão de Tools JSON",
+        kpi_gemma: "Poda de Vocab Gemma-4", kpi_swap: "Swap em 20 Turnos",
+        sim_label: "TESTE O ROTEAMENTO DETERMINÍSTICO POR JSON-SCHEMA:",
+        sim_p0: "💡 Luz da sala", sim_p1: "🖨️ Checar K2 Plus", sim_p2: "📺 YouTube na TV", sim_p3: "🚀 Burst p/ GPU",
+        credit_h: "🏆 100% Baseado no cg-lab/warpgrid — Todos os Créditos à CG/lab",
+        credit_p: "O Tiny-WarpGrid nasce diretamente sobre o motor C++20 bare-metal WarpGrid da CG/lab (Apache 2.0) e é especialmente recomendado como companheiro de borda (5 Watts) para um servidor GPU completo rodando cg-lab/warpgrid na sua rede local.",
+        why_eye: "A REVOLUÇÃO", why_h: "Por Que o Tiny-WarpGrid Muda a IA de Borda Para Sempre",
+        why_lead: "Sem assinatura na nuvem. Sem vazar dados privados. Sem precisar de GPU de R$ 8.000 só para ter um assistente pessoal, painel de casa inteligente e agente de voz rodando na sala.",
+        c1_h: "Kernels ARMv8.0-A NEON", c1_p: "Kernels INT8 vmull_s8 / vmlal_s8 / vpadalq_s16 escritos na mão sem exigir dotprod ou i8mm — zero SIGILL até nos modestos Cortex-A53 de US$ 25.",
+        c2_h: "Gemma 4 com Vocabulário Podado", c2_p: "Nosso podador BPE no Kaggle reduz o Gemma-4-E2B de 262K para 58,8K tokens PT+EN, cortando embed_tokens e PLE: -50% RAM/disco e -85% latência no LM Head.",
+        c3_h: "100% Precisão via Gramática JSON", c3_p: "A gramática json_schema nativa do WarpGrid compila 14 ferramentas (96 nós) direto na amostragem — garantindo 20/20 chamadas válidas num modelo de 1B.",
+        c4_h: "LAN Burst para o cg-lab/warpgrid", c4_p: "Consome ~5W 24/7 na sua placa tiny e escala automaticamente código e contexto 256K para seu PC com cg-lab/warpgrid sempre que ele estiver ligado na LAN.",
+        bench_eye: "MEDIDO EM SILÍCIO REAL DE US$ 30", bench_h: "Zero Estimativas. Tudo Medido ao Vivo no KickPi K2B.",
+        bench_lead: "Allwinner H618 (4× Cortex-A53 @ 1.416 GHz, ARMv8.0-A, SEM dotprod/i8mm), 3,8 GiB DDR3 com teto medido de 4,27 GB/s. Placas como Raspberry Pi 5 e Orange Pi 5 rodam 3–6× mais rápido!",
+        b1_h: "Aceleração Llama-3.2-1B-PT-EN (13,8×)", b2_h: "Poda Gemma-4-E2B (+81,6% Velocidade, -50% RAM)",
+        int_eye: "PRODUTO COMPLETO PRONTO PARA USO", int_h: "Não É Só Um Binário. É Um Appliance Completo de IA Local.",
+        int_lead: "Grave o cartão, ligue, abra a porta 8080 no celular ou projete /tv na TV da sala. Todas as integrações rodam localmente em Python stdlib sem dependência de nuvem.",
+        i1_h: "Dashboard Home Hub PWA", i1_p: "App instalável no celular e desktop com chat voz/texto, troca instantânea Llama-1B ↔ Gemma-4, descoberta automática na LAN e telemetria ao vivo de CPU/RAM/temperatura.",
+        i2_h: "App de TV de Sala (/tv)", i2_p: "Projete /tv direto na TCL, Google TV ou Chromecast. Controle volume, abra YouTube/Netflix/Spotify e dispare cenas Bom Dia ou Modo Cinema em 1 toque.",
+        i3_h: "Skill Alexa Echo + Voz Bluetooth", i3_p: "Webhook /api/alexa pronto para Skill pessoal grátis via Tailscale Funnel, com proteção contra timeout de 6,4s que termina e fala pelo Bluetooth na Echo Dot.",
+        i4_h: "Guardião de Impressora 3D (K2 Plus)", i4_p: "Telemetria Moonraker de bico/mesa/câmara, anel de ETA na TV, foto da webcam, alertas automáticos de falha e pausa segura confirmada por humano.",
+        i5_h: "Memória SQLite Soberana & Casa", i5_p: "Memórias pessoais, lembretes, lista de compras, estoque da oficina, ponte Home Assistant REST e confirmação obrigatória para fechaduras/portões.",
+        i6_h: "Visão Sob Demanda & Vigia de Rede", i6_p: "Sidecar opcional SmolVLM2-500M + go2rtc para câmeras RTSP, monitor de Pi-hole/roteador, clima Open-Meteo e busca web DuckDuckGo sem chave de API.",
+        dl_eye: "RELEASE v0.1.0 · DOWNLOADS DIRETOS", dl_h: "Baixe o Pacote Completo e Rode IA Local Hoje Mesmo",
+        dl_lead: "Binário ARMv8.0-A NEON pronto, os dois modelos GGUF que criamos e podámos, e a imagem Armbian limpa — tudo com checksums SHA-256.",
+        d1_p: "Binário universal ARMv8.0-A NEON. Roda em Raspberry Pi 3/4/5, KickPi, Banana Pi, Radxa e Orange Pi.",
+        d2_p: "Nosso modelo PT/EN destilado em QLoRA. 3,85 tok/s no K2B e 20/20 (100%) de precisão em ferramentas JSON.",
+        d3_p: "Nosso Gemma 4 podado no Kaggle (-50% RAM/disco, -85% LM Head, 2,47 tok/s com conversa fluente).",
+        d4_p: "Imagem limpa Armbian Debian 13 Trixie pronta para gravar com nosso scripts/flash_sdcard.sh à prova de erro.",
+        btn_dl: "Baixar →", boards_eye: "PLACAS ARM64 COMPATÍVEIS",
+        eco_eye: "ECOSSISTEMA WARPGRID", eco_h: "Ainda Mais Forte Junto: Tiny-WarpGrid + cg-lab/warpgrid + MAKO",
+        e1_p: "O motor GPU C++20 bare-metal (CUDA, ROCm, Metal) no qual o Tiny-WarpGrid foi totalmente baseado. Rode no seu PC GPU para LAN Burst 256K instantâneo.",
+        e2_p: "Cérebro de borda 5W ligado 24/7, Home Hub PWA, App TV de sala, integrações Alexa/K2 Plus/Home Assistant e SLMs podados.",
+        e3_p: "IDE agêntica nativa em C++20 feita para o WarpGrid — 98,9% de acerto no RadixPrefixCache, zero Node.js, sandbox Landlock + Seccomp.",
+        cta_eye: "PARTICIPE DA REVOLUÇÃO DA IA LOCAL", cta_h: "Ajude a Levar IA Local Rápida e Privada Para Toda Placa de US$ 30.",
+        cta_p: "Deixe uma ⭐ Estrela para ajudar a comunidade maker a descobrir o Tiny-WarpGrid, envie o benchmark do seu Raspberry Pi / Radxa / Orange Pi / Banana Pi ou abra um PR!",
+        cta_star_btn: "Dar Estrela em eduardopin/tiny-warpgrid", cta_bench_btn: "Enviar Benchmark da Sua Placa",
+        lic_note: "Licenciado sob PolyForm Noncommercial 1.0.0 (grátis para uso pessoal, maker e acadêmico; todos os direitos comerciais reservados exclusivamente a Eduardo Pin). Motor WarpGrid upstream © CG/lab (Apache 2.0)."
+      }
+    };
+
+    function pickInstall(key) {
+      document.getElementById('install-cmd').textContent = INSTALL_CMDS[key];
+      document.querySelectorAll('.itab').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + key).classList.add('active');
+    }
+
+    function copyCmd() {
+      const txt = document.getElementById('install-cmd').textContent;
+      navigator.clipboard.writeText(txt).then(() => {
+        const b = document.getElementById('copy-btn');
+        b.textContent = 'Copied ✓';
+        setTimeout(() => b.textContent = 'Copy', 1500);
+      });
+    }
+
+    function showSim(idx, el) {
+      document.getElementById('sim-out').textContent = SIM_OUTPUTS[idx];
+      if (el) {
+        document.querySelectorAll('.sim-chip').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+      }
+    }
+
+    function setLang(lang) {
+      const dict = I18N[lang] || I18N.en;
+      document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+      document.getElementById('btn-pt').classList.toggle('active', lang === 'pt');
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        const k = el.getAttribute('data-i18n-html');
+        if (dict[k]) el.innerHTML = dict[k];
+      });
+    }
+
+    showSim(0);
+    if ((navigator.language || '').toLowerCase().startsWith('pt')) setLang('pt');
+  </script>
+</body>
+</html>

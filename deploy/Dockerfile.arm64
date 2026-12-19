@@ -1,0 +1,23 @@
+# warpgrid-nocuda para KickPi K2B (Allwinner H618, Cortex-A53, ARMv8.0-A).
+# Cross-compila num host x86_64 sem QEMU (o estagio arm64 nao tem RUN).
+#
+# Contexto nomeado `warpgrid` = arvore do WarpGrid com src/json_schema_grammar.hpp (ver `make build-k2b-docker`):
+#   docker buildx build --platform linux/arm64 --build-context warpgrid=<dir> \
+#     -f deploy/Dockerfile.warpgrid-edge-arm64 deploy
+#
+# NUNCA acrescente dotprod/i8mm/fp16 a SIMD_FLAGS: o A53 nao tem essas instrucoes (SIGILL).
+FROM --platform=$BUILDPLATFORM debian:bookworm AS build
+RUN apt-get update && apt-get install -y --no-install-recommends make g++-aarch64-linux-gnu libc6-dev-arm64-cross
+COPY --from=warpgrid Makefile /src/Makefile
+COPY --from=warpgrid src /src/src
+COPY --from=warpgrid third_party /src/third_party
+WORKDIR /src
+ARG SIMD_FLAGS="-march=armv8-a -mtune=cortex-a53"
+RUN make NO_CUDA=1 NOCUDA_CXX=aarch64-linux-gnu-g++ NOCUDA_SIMD_FLAGS="${SIMD_FLAGS}" warpgrid-nocuda
+
+FROM debian:bookworm-slim
+COPY --from=build /src/warpgrid-nocuda /usr/local/bin/warpgrid-nocuda
+ENV HOME=/tmp
+USER 65534:65534
+EXPOSE 8888
+ENTRYPOINT ["/usr/local/bin/warpgrid-nocuda"]

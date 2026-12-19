@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WarpGrid TV · Living Room Hub</title>
+  <style>
+    :root {
+      --bg: #050911; --panel: rgba(16, 25, 41, 0.78); --panel-2: rgba(24, 37, 59, 0.85);
+      --border: rgba(148, 163, 184, 0.16); --text: #F1F5F9; --muted: #94A3B8;
+      --cyan: #38BDF8; --green: #22C55E; --amber: #F59E0B; --rose: #FB7185;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 600px at 12% 10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(800px 600px at 88% 85%, rgba(34, 197, 94, 0.12), transparent 60%),
+        linear-gradient(160deg, #050911 0%, #0A1324 55%, #060C18 100%);
+      padding: 3.5vh 3.8vw;
+      display: flex; flex-direction: column; gap: 2.4vh;
+    }
+
+    /* Top Ambient Header */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 2vw;
+    }
+    .clock-wrap { display: flex; align-items: baseline; gap: 1.4vw; }
+    .clock { font-size: clamp(2.8rem, 5.2vw, 5.4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    .date { font-size: clamp(1rem, 1.5vw, 1.55rem); color: var(--muted); text-transform: capitalize; }
+    .pills { display: flex; gap: 1vw; align-items: center; }
+    .pill {
+      display: flex; align-items: center; gap: 0.65vw;
+      padding: 1.1vh 1.5vw; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border);
+      backdrop-filter: blur(14px); font-size: clamp(0.95rem, 1.3vw, 1.35rem);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 0 0 14px var(--green); }
+
+    /* Optional Alert Hero Banner (?alert_title=...&alert_msg=...) */
+    #alert-banner {
+      display: none; padding: 2.2vh 2.4vw; border-radius: 22px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(37, 99, 235, 0.22));
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 18px 50px rgba(14, 165, 233, 0.2);
+    }
+    #alert-banner h2 { margin: 0 0 0.5vh; font-size: clamp(1.3rem, 2vw, 2rem); color: #E0F2FE; }
+    #alert-banner p { margin: 0; font-size: clamp(1.1rem, 1.7vw, 1.75rem); color: #fff; }
+
+    /* Main 10-foot Living Room Grid */
+    .stage {
+      flex: 1; min-height: 0; display: grid;
+      grid-template-columns: 1.25fr 1fr; gap: 2.2vw;
+    }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 26px; padding: 2.6vh 2.2vw; backdrop-filter: blur(16px);
+      display: flex; flex-direction: column; gap: 2vh; min-height: 0;
+    }
+    .panel-title {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: clamp(1.1rem, 1.55vw, 1.6rem); font-weight: 700; letter-spacing: 0.01em;
+    }
+    .badge {
+      font-size: clamp(0.8rem, 1.05vw, 1.1rem); padding: 0.55vh 1.1vw; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 600;
+    }
+    .badge.printing { background: rgba(34, 197, 94, 0.18); color: #86EFAC; border-color: rgba(34, 197, 94, 0.45); }
+
+    /* Creality K2 Plus Hero Ring */
+    .k2-hero {
+      display: flex; align-items: center; gap: 2.4vw; flex: 1;
+    }
+    .ring-wrap { position: relative; width: clamp(150px, 16vw, 230px); height: clamp(150px, 16vw, 230px); flex-shrink: 0; }
+    .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+    }
+    .ring-pct { font-size: clamp(2rem, 3.2vw, 3.4rem); font-weight: 800; line-height: 1; }
+    .ring-sub { font-size: clamp(0.85rem, 1.05vw, 1.1rem); color: var(--muted); margin-top: 4px; }
+
+    .k2-details { flex: 1; display: flex; flex-direction: column; gap: 1.4vh; min-width: 0; }
+    .k2-file {
+      font-size: clamp(1.15rem, 1.6vw, 1.75rem); font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .k2-eta { font-size: clamp(0.95rem, 1.3vw, 1.35rem); color: var(--cyan); font-weight: 600; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vw; margin-top: 0.6vh; }
+    .metric {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.4vh 1.1vw;
+    }
+    .metric span { display: block; font-size: clamp(0.8rem, 1vw, 1rem); color: var(--muted); }
+    .metric b { display: block; font-size: clamp(1.25rem, 1.9vw, 2rem); margin-top: 4px; }
+
+    /* Right Column: Memory + Weather + Scenes */
+    .right-col { display: flex; flex-direction: column; gap: 2vh; min-height: 0; }
+    .lists-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2vw; flex: 1; min-height: 0; }
+    .list-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 18px;
+      padding: 1.6vh 1.3vw; overflow: hidden;
+    }
+    .list-box h3 { margin: 0 0 1vh; font-size: clamp(0.9rem, 1.2vw, 1.25rem); color: var(--cyan); }
+    .list-box ul { margin: 0; padding-left: 1.2em; font-size: clamp(0.9rem, 1.15vw, 1.2rem); line-height: 1.5; }
+    .list-box li { margin-bottom: 0.4vh; }
+
+    /* D-pad Focusable Scene Footer */
+    .scenes {
+      display: flex; gap: 1vw; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    }
+    .scene-btns { display: flex; gap: 0.9vw; flex-wrap: wrap; }
+    .tv-btn {
+      font: inherit; font-size: clamp(0.9rem, 1.15vw, 1.2rem); font-weight: 700;
+      padding: 1.2vh 1.5vw; border-radius: 14px; cursor: pointer;
+      background: var(--panel-2); color: var(--text); border: 2px solid var(--border);
+      transition: transform .15s, border-color .15s, background .15s;
+    }
+    .tv-btn:hover, .tv-btn:focus {
+      outline: none; border-color: var(--cyan); background: rgba(56, 189, 248, 0.22);
+      transform: scale(1.04); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25);
+    }
+    .k2b-foot { color: var(--muted); font-size: clamp(0.8rem, 1.05vw, 1.1rem); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="clock-wrap">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date">Carregando...</div>
+    </div>
+    <div class="pills">
+      <div class="pill" id="weather-pill">☁️ Carregando clima...</div>
+      <div class="pill"><span class="dot"></span><span id="brain-pill">WarpGrid Edge K2B</span></div>
+    </div>
+  </header>
+
+  <section id="alert-banner">
+    <h2 id="alert-title">Aviso da Casa</h2>
+    <p id="alert-msg"></p>
+  </section>
+
+  <main class="stage">
+    <!-- Hero: Creality K2 Plus Live Workshop Monitor -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>🖨️ Creality K2 Plus · Ao Vivo</span>
+        <span class="badge" id="k2-badge">Conectando...</span>
+      </div>
+      <div class="k2-hero">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10" />
+            <circle id="ring-fg" cx="60" cy="60" r="50" fill="none" stroke="#38BDF8" stroke-width="10"
+                    stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+          </svg>
+          <div class="ring-center">
+            <div class="ring-pct" id="k2-pct">0%</div>
+            <div class="ring-sub" id="k2-state-txt">Standby</div>
+          </div>
+        </div>
+        <div class="k2-details">
+          <div class="k2-file" id="k2-file">Nenhuma impressao ativa</div>
+          <div class="k2-eta" id="k2-eta">Guardiao K2 Plus ativo · aviso falado automatico ao finalizar</div>
+          <div class="metrics">
+            <div class="metric"><span>Bico</span><b id="k2-nozzle">--°C</b></div>
+            <div class="metric"><span>Mesa</span><b id="k2-bed">--°C</b></div>
+            <div class="metric"><span>Camara</span><b id="k2-chamber">--°C</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: House Memory & Quick Living Room Info -->
+    <section class="panel right-col">
+      <div class="panel-title">
+        <span>🏠 Painel da Casa</span>
+        <span class="badge" id="guardian-badge">Guardiao ON</span>
+      </div>
+      <div class="lists-grid">
+        <div class="list-box">
+          <h3>⏰ Lembretes</h3>
+          <ul id="tv-rems"><li style="color:var(--muted)">Nenhum pendente</li></ul>
+        </div>
+        <div class="list-box">
+          <h3>🛒 Lista de Compras</h3>
+          <ul id="tv-shop"><li style="color:var(--muted)">Lista vazia</li></ul>
+        </div>
+      </div>
+      <div class="list-box" style="flex:0">
+        <h3>💬 Ultimo Aviso / Controle pelo Celular</h3>
+        <div id="tv-hint" style="font-size:clamp(0.9rem,1.15vw,1.2rem);color:var(--muted)">
+          Controle voz, YouTube, Netflix e K2 Plus em <b style="color:#fff" id="tv-origin">http://tiny-warpgrid.local:8080</b>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="scenes">
+    <div class="scene-btns">
+      <button class="tv-btn" onclick="triggerScene('bom_dia')">☀️ Bom Dia (Voz)</button>
+      <button class="tv-btn" onclick="triggerScene('lofi_youtube')">🎵 Lo-Fi YouTube</button>
+      <button class="tv-btn" onclick="triggerScene('noticiario')">📰 Noticias Ao Vivo</button>
+      <button class="tv-btn" onclick="triggerScene('modo_cinema')">🎬 Modo Cinema</button>
+      <button class="tv-btn" onclick="speakK2()">🔊 Ler Status K2 Plus</button>
+    </div>
+    <div class="k2b-foot" id="k2b-foot">Tiny-WarpGrid · ARM64 Local AI</div>
+  </footer>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    if (params.get('alert_msg') || params.get('alert_title')) {
+      $('alert-banner').style.display = 'block';
+      $('alert-title').textContent = params.get('alert_title') || 'WarpGrid Edge';
+      $('alert-msg').textContent = params.get('alert_msg') || '';
+    }
+
+    function tickClock() {
+      const now = new Date();
+      $('clock').textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      $('date').textContent = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+
+    async function refreshTV() {
+      try {
+        const d = await (await fetch('/api/status')).json();
+        const k = d.k2b || {};
+        $('brain-pill').textContent = `${k.active_model || 'offline'} · ${k.temp_c || '?'}°C`;
+        if ($('tv-origin')) $('tv-origin').textContent = location.origin;
+        $('k2b-foot').textContent = `Tiny-WarpGrid (${k.ip || location.hostname}) · RAM livre ${Math.round((k.ram_avail_mib||0)/1024*10)/10} GiB`;
+        const g = d.guardian || {};
+        $('guardian-badge').textContent = g.enabled ? '🔔 Guardiao K2 ON' : 'Guardiao OFF';
+        if (g.last_alert) $('tv-hint').textContent = g.last_alert;
+
+        const p = d.k2plus || {};
+        if (p.ok) {
+          const pct = Math.min(100, Math.max(0, Number(p.progress_pct || 0)));
+          const circ = 314.16;
+          $('ring-fg').style.strokeDashoffset = (circ * (1 - pct / 100)).toFixed(2);
+          $('ring-fg').style.stroke = p.state === 'printing' ? '#22C55E' : '#38BDF8';
+          $('k2-pct').textContent = `${pct.toFixed(0)}%`;
+          $('k2-state-txt').textContent = p.state === 'printing' ? 'Imprimindo' : (p.state || 'Standby');
+          $('k2-badge').textContent = p.state === 'printing' ? '● IMPRIMINDO' : p.state.toUpperCase();
+          $('k2-badge').className = 'badge' + (p.state === 'printing' ? ' printing' : '');
+          $('k2-file').textContent = p.filename || 'Impressora pronta em standby';
+          $('k2-eta').textContent = p.eta_min ? `Tempo restante estimado: ~${Math.round(p.eta_min)} min` : (p.say || 'Pronta para imprimir');
+          $('k2-nozzle').textContent = `${p.nozzle_c}°C`;
+          $('k2-bed').textContent = `${p.bed_c}°C`;
+          $('k2-chamber').textContent = p.chamber_c != null ? `${p.chamber_c}°C` : '--';
+        }
+
+        const db = d.db || {};
+        $('tv-rems').innerHTML = (db.reminders || []).length
+          ? db.reminders.slice(0, 5).map(r => `<li>${r.text}</li>`).join('')
+          : '<li style="color:var(--muted)">Nenhum pendente</li>';
+        $('tv-shop').innerHTML = (db.shopping || []).length
+          ? db.shopping.slice(0, 6).map(s => `<li>${s.item}</li>`).join('')
+          : '<li style="color:var(--muted)">Lista vazia</li>';
+      } catch (e) {}
+    }
+
+    async function refreshWeather() {
+      try {
+        const w = await (await fetch('/api/weather')).json();
+        if (w.ok) $('weather-pill').textContent = `🌡️ ${w.temp_c}°C · ${w.condition} · chuva ${w.rain_prob_12h}%`;
+      } catch (e) {}
+    }
+
+    async function triggerScene(scene) {
+      await fetch('/api/scene', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ scene }) });
+    }
+    async function speakK2() {
+      const k = await (await fetch('/api/k2plus/status')).json();
+      await fetch('/api/tv/speak', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text: k.say || 'K2 Plus offline.' }) });
+    }
+
+    tickClock(); setInterval(tickClock, 1000);
+    refreshTV(); setInterval(refreshTV, 5000);
+    refreshWeather(); setInterval(refreshWeather, 300000);
+  </script>
+</body>
+</html>

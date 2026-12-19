@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests & schema validation
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          python3 agent/router.py check-schema
+          python3 agent/router.py demo
+      - name: Shell script syntax check
+        run: |
+          bash -n deploy/install.sh
+          bash -n deploy/sbc-bootstrap.sh
+          bash -n scripts/flash_sdcard.sh

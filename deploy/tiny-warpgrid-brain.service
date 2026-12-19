@@ -1,0 +1,22 @@
+[Unit]
+Description=WarpGrid Edge Brain (Llama-3.2-1B-PT-EN on KickPi K2B)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/warpgrid-edge
+ExecStart=/opt/warpgrid-edge/warpgrid-nocuda \
+  --model /opt/warpgrid-edge/models/Llama-3.2-1B-PT-EN-warpgrid-edge-Q4_K_M.gguf \
+  --served-model-name llama-3.2-1b-pt-en \
+  --host 127.0.0.1 \
+  --port 8888 \
+  --max-seq-len 4096 \
+  --max-slots 1
+Restart=on-failure
+RestartSec=5
+MemoryMax=1600M
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

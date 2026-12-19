@@ -1,0 +1,9 @@
+{
+  "name": "Tiny-WarpGrid Home Hub",
+  "short_name": "Tiny-WarpGrid",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050A0E",
+  "theme_color": "#22D3EE",
+  "description": "100% private local AI personal agent & Home Hub for Raspberry Pi, KickPi, Banana Pi, Radxa and ARM64 SBCs — powered by cg-lab/warpgrid."
+}
