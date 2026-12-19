@@ -62,8 +62,13 @@ MODELS = {
         "max_seq": 4096,
     },
     "gemma-4-e2b-pt-en": {
-        "label": "Gemma-4-E2B-PT-EN Podado (1.4 GB · So PT/EN · Mais Rapido)",
-        "file": "gemma-4-E2B-PT-EN-Q4_0.gguf",
+        "label": "Gemma-4-E2B-PT-EN v4 Q4_0 (1.51 GB · Q6_K PLE · Melhor Inteligencia)",
+        "file": "gemma-4-E2B-PT-EN-v4-Q4_0.gguf",
+        "max_seq": 2048,
+    },
+    "gemma-4-e2b-pt-en-q4km": {
+        "label": "Gemma-4-E2B-PT-EN v4 Q4_K_M (1.58 GB · Max Precisao)",
+        "file": "gemma-4-E2B-PT-EN-v4-Q4_K_M.gguf",
         "max_seq": 2048,
     },
     "gemma-4-e2b": {
