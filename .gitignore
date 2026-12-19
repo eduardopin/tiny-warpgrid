@@ -17,4 +17,6 @@ venv/
 build/
 dist/
 models/
+engine/
+.private/
 .DS_Store

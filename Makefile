@@ -1,7 +1,7 @@
 # Tiny-WarpGrid Makefile
 # Powered by cg-lab/warpgrid (https://github.com/cglab-public/warpgrid)
 SHELL := /usr/bin/env bash
-WARPGRID_DIR ?= ../warpgrid
+WARPGRID_DIR ?= ./engine
 SIMD_FLAGS ?= -march=armv8-a -mtune=cortex-a53
 DOCKER_TAG ?= tiny-warpgrid:arm64
 
