@@ -3,284 +3,1189 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>WarpGrid TV · Living Room Hub</title>
+  <title>Tiny-WarpGrid · Living Room 65" Cinema Hub</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2304070d'/><circle cx='16' cy='16' r='9' fill='%2338bdf8'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #050911; --panel: rgba(16, 25, 41, 0.78); --panel-2: rgba(24, 37, 59, 0.85);
-      --border: rgba(148, 163, 184, 0.16); --text: #F1F5F9; --muted: #94A3B8;
-      --cyan: #38BDF8; --green: #22C55E; --amber: #F59E0B; --rose: #FB7185;
+      --bg: #04070d;
+      --glass: rgba(11, 18, 30, 0.58);
+      --glass-strong: rgba(14, 23, 38, 0.78);
+      --glass-hi: rgba(255, 255, 255, 0.055);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hi: rgba(125, 211, 252, 0.34);
+      --fg: #f4f8fc;
+      --muted: #98aec4;
+      --subtle: #647b93;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-serif: "Instrument Serif", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; overflow: hidden; }
-    body {
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      color: var(--text);
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; margin: 0; overflow: hidden;
+      background: var(--bg); color: var(--fg);
+      font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
+    }
+
+    /* Full-bleed living atmospheric canvas */
+    #ambient-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
+      pointer-events: none;
+    }
+    .vignette {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
       background:
-        radial-gradient(900px 600px at 12% 10%, rgba(56, 189, 248, 0.16), transparent 60%),
-        radial-gradient(800px 600px at 88% 85%, rgba(34, 197, 94, 0.12), transparent 60%),
-        linear-gradient(160deg, #050911 0%, #0A1324 55%, #060C18 100%);
-      padding: 3.5vh 3.8vw;
-      display: flex; flex-direction: column; gap: 2.4vh;
+        radial-gradient(ellipse 85% 75% at 50% 45%, transparent 35%, rgba(2, 5, 10, 0.66) 100%),
+        linear-gradient(180deg, rgba(4, 7, 13, 0.35) 0%, transparent 25%, transparent 72%, rgba(4, 7, 13, 0.72) 100%);
     }
 
-    /* Top Ambient Header */
+    /* Main 65" Safe-Zone Frame (overscan-safe padding) */
+    .tv-shell {
+      position: relative; z-index: 2;
+      width: 100%; height: 100%;
+      padding: 3.4vh 3.8vw 2.8vh;
+      display: flex; flex-direction: column; gap: 2.2vh;
+      transition: opacity 420ms var(--ease);
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* TOP BAR */
     .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 2vw;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 2vw;
+      flex-shrink: 0;
     }
-    .clock-wrap { display: flex; align-items: baseline; gap: 1.4vw; }
-    .clock { font-size: clamp(2.8rem, 5.2vw, 5.4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-    .date { font-size: clamp(1rem, 1.5vw, 1.55rem); color: var(--muted); text-transform: capitalize; }
-    .pills { display: flex; gap: 1vw; align-items: center; }
-    .pill {
+    .time-block { display: flex; align-items: baseline; gap: 1.8vw; }
+    .clock {
+      font-size: clamp(3.6rem, 6.2vw, 6.8rem);
+      font-weight: 300; letter-spacing: -0.045em; line-height: 0.94;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff; text-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    }
+    .clock-sec {
+      font-size: 0.34em; font-weight: 400; color: var(--muted);
+      margin-left: 0.14em; vertical-align: top; opacity: 0.75;
+    }
+    .date-stack { display: flex; flex-direction: column; gap: 0.4vh; }
+    .greeting {
+      font-family: var(--font-serif); font-style: italic;
+      font-size: clamp(1.35rem, 2.05vw, 2.2rem); color: #dbeafe; line-height: 1.05;
+    }
+    .date-str {
+      font-size: clamp(0.92rem, 1.25vw, 1.32rem); color: var(--muted);
+      text-transform: capitalize; font-weight: 500;
+    }
+
+    .top-right {
+      display: flex; align-items: center; gap: 1vw; flex-wrap: nowrap;
+    }
+    .weather-chip {
+      display: flex; align-items: center; gap: 1vw;
+      padding: 1.1vh 1.5vw; border-radius: 20px;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(22px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+    }
+    .w-icon { width: clamp(34px, 3vw, 48px); height: clamp(34px, 3vw, 48px); flex-shrink: 0; }
+    .w-temp { font-size: clamp(1.45rem, 2.1vw, 2.25rem); font-weight: 700; line-height: 1; }
+    .w-meta { font-size: clamp(0.78rem, 0.96vw, 1.02rem); color: var(--muted); line-height: 1.3; }
+
+    .status-pill {
       display: flex; align-items: center; gap: 0.65vw;
-      padding: 1.1vh 1.5vw; border-radius: 999px;
-      background: var(--panel); border: 1px solid var(--border);
-      backdrop-filter: blur(14px); font-size: clamp(0.95rem, 1.3vw, 1.35rem);
+      padding: 1.15vh 1.35vw; border-radius: 999px;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(22px); font-size: clamp(0.84rem, 1.05vw, 1.12rem);
+      font-weight: 600; white-space: nowrap;
     }
-    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 0 0 14px var(--green); }
+    .status-pill.voice-on {
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(16, 185, 129, 0.16); color: #a7f3d0;
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.25);
+    }
+    .pulse-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--emerald); box-shadow: 0 0 14px var(--emerald);
+      animation: breathe 2.4s ease-in-out infinite;
+    }
+    .pulse-dot.cyan { background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+    @keyframes breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.82); } }
 
-    /* Optional Alert Hero Banner (?alert_title=...&alert_msg=...) */
-    #alert-banner {
-      display: none; padding: 2.2vh 2.4vw; border-radius: 22px;
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(37, 99, 235, 0.22));
-      border: 2px solid rgba(56, 189, 248, 0.55);
-      box-shadow: 0 18px 50px rgba(14, 165, 233, 0.2);
+    /* VIEWS CONTAINER */
+    .views-wrap { flex: 1; min-height: 0; position: relative; }
+    .view {
+      position: absolute; inset: 0; display: none; min-height: 0;
+      animation: fadeUp 340ms var(--ease);
     }
-    #alert-banner h2 { margin: 0 0 0.5vh; font-size: clamp(1.3rem, 2vw, 2rem); color: #E0F2FE; }
-    #alert-banner p { margin: 0; font-size: clamp(1.1rem, 1.7vw, 1.75rem); color: #fff; }
+    .view.active { display: grid; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
 
-    /* Main 10-foot Living Room Grid */
-    .stage {
-      flex: 1; min-height: 0; display: grid;
-      grid-template-columns: 1.25fr 1fr; gap: 2.2vw;
+    /* GLASS CARD SYSTEM */
+    .card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 28px; padding: 2.4vh 2vw;
+      backdrop-filter: blur(24px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
     }
-    .panel {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 26px; padding: 2.6vh 2.2vw; backdrop-filter: blur(16px);
-      display: flex; flex-direction: column; gap: 2vh; min-height: 0;
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 1vw;
+      margin-bottom: 1.5vh; flex-shrink: 0;
     }
-    .panel-title {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: clamp(1.1rem, 1.55vw, 1.6rem); font-weight: 700; letter-spacing: 0.01em;
+    .card-kicker {
+      font-family: var(--font-mono); font-size: clamp(0.72rem, 0.88vw, 0.92rem);
+      text-transform: uppercase; letter-spacing: 0.12em; color: var(--cyan); font-weight: 700;
     }
-    .badge {
-      font-size: clamp(0.8rem, 1.05vw, 1.1rem); padding: 0.55vh 1.1vw; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.35);
-      font-weight: 600;
+    .card-title {
+      font-size: clamp(1.1rem, 1.48vw, 1.56rem); font-weight: 700; letter-spacing: -0.015em;
     }
-    .badge.printing { background: rgba(34, 197, 94, 0.18); color: #86EFAC; border-color: rgba(34, 197, 94, 0.45); }
+    .chip {
+      font-family: var(--font-mono); font-size: clamp(0.72rem, 0.88vw, 0.92rem); font-weight: 700;
+      padding: 0.55vh 1vw; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .chip.green { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.4); }
+    .chip.amber { background: rgba(251, 191, 36, 0.15); color: #fde68a; border-color: rgba(251, 191, 36, 0.4); }
 
-    /* Creality K2 Plus Hero Ring */
-    .k2-hero {
-      display: flex; align-items: center; gap: 2.4vw; flex: 1;
+    /* ============================================================
+       MODE 1: SALA (65" Living Room Centerpiece)
+       ============================================================ */
+    #view-sala {
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 2vw;
     }
-    .ring-wrap { position: relative; width: clamp(150px, 16vw, 230px); height: clamp(150px, 16vw, 230px); flex-shrink: 0; }
-    .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    .ring-center {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center;
-    }
-    .ring-pct { font-size: clamp(2rem, 3.2vw, 3.4rem); font-weight: 800; line-height: 1; }
-    .ring-sub { font-size: clamp(0.85rem, 1.05vw, 1.1rem); color: var(--muted); margin-top: 4px; }
 
-    .k2-details { flex: 1; display: flex; flex-direction: column; gap: 1.4vh; min-width: 0; }
-    .k2-file {
-      font-size: clamp(1.15rem, 1.6vw, 1.75rem); font-weight: 700;
+    /* Left: Gemma Voice & AI Spotlight Stage */
+    .ai-stage {
+      justify-content: space-between;
+      background: linear-gradient(155deg, rgba(14, 27, 44, 0.72) 0%, rgba(9, 16, 28, 0.64) 100%);
+      border-color: rgba(125, 211, 252, 0.18);
+    }
+    .ai-hero-row {
+      display: flex; align-items: center; gap: 2vw; flex: 1; min-height: 0;
+    }
+
+    /* Living Voice Orb */
+    .orb-wrap {
+      position: relative; width: clamp(118px, 11vw, 178px); height: clamp(118px, 11vw, 178px);
+      flex-shrink: 0; display: grid; place-items: center; cursor: pointer;
+    }
+    .orb-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 1.5px solid rgba(56, 189, 248, 0.28);
+      animation: orbit 9s linear infinite;
+    }
+    .orb-ring::before {
+      content: ""; position: absolute; top: -4px; left: 50%; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan);
+    }
+    .orb-core {
+      width: 72%; height: 72%; border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.65), transparent 40%),
+        radial-gradient(circle at 65% 70%, rgba(52, 211, 153, 0.85), rgba(14, 165, 233, 0.75) 55%, rgba(15, 23, 42, 0.95) 100%);
+      box-shadow: 0 0 46px rgba(56, 189, 248, 0.45), inset 0 0 24px rgba(255, 255, 255, 0.2);
+      transition: transform 300ms var(--ease), box-shadow 300ms var(--ease), background 300ms var(--ease);
+      display: flex; align-items: center; justify-content: center; font-size: clamp(1.6rem, 2.5vw, 2.6rem);
+    }
+    .orb-wrap.listening .orb-core {
+      transform: scale(1.08);
+      box-shadow: 0 0 65px rgba(52, 211, 153, 0.7), 0 0 120px rgba(56, 189, 248, 0.35);
+      animation: pulseOrb 1.3s ease-in-out infinite;
+    }
+    .orb-wrap.thinking .orb-core {
+      background:
+        radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.65), transparent 40%),
+        radial-gradient(circle at 65% 70%, rgba(251, 191, 36, 0.9), rgba(167, 139, 250, 0.8) 55%, #0f172a 100%);
+      box-shadow: 0 0 65px rgba(251, 191, 36, 0.55);
+      animation: pulseOrb 0.9s ease-in-out infinite;
+    }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    @keyframes pulseOrb { 0%, 100% { transform: scale(1.02); } 50% { transform: scale(1.11); } }
+
+    .ai-dialog { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1vh; }
+    .ai-source-row {
+      display: flex; align-items: center; gap: 0.7vw; flex-wrap: wrap;
+      font-family: var(--font-mono); font-size: clamp(0.75rem, 0.92vw, 0.96rem); color: var(--cyan);
+    }
+    .ai-question {
+      font-size: clamp(1.05rem, 1.45vw, 1.52rem); color: var(--muted); font-weight: 500;
+      line-height: 1.3;
+    }
+    .ai-answer {
+      font-size: clamp(1.35rem, 2.05vw, 2.25rem); font-weight: 600; color: #ffffff;
+      line-height: 1.28; letter-spacing: -0.015em;
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* Quick voice suggestions */
+    .voice-prompts {
+      display: flex; flex-wrap: wrap; gap: 0.7vw; margin-top: 1.4vh;
+    }
+    .v-pill {
+      font: inherit; font-size: clamp(0.8rem, 0.98vw, 1.02rem); font-weight: 600;
+      color: #dbeafe; background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 0.85vh 1.2vw; cursor: pointer;
+      transition: all 180ms var(--ease);
+    }
+    .v-pill:hover, .v-pill:focus {
+      outline: none; background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan); transform: translateY(-2px);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .history-strip {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.9vw;
+      margin-top: 1.4vh; padding-top: 1.4vh; border-top: 1px solid var(--border);
+    }
+    .hist-item {
+      background: rgba(4, 8, 15, 0.45); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px; padding: 1vh 1vw; min-width: 0;
+    }
+    .hist-q { font-size: clamp(0.74rem, 0.88vw, 0.92rem); color: var(--cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-a { font-size: clamp(0.8rem, 0.96vw, 1rem); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+
+    /* Right column: K2 Plus + Weather Forecast + House/LAN */
+    .right-stack { display: flex; flex-direction: column; gap: 2vh; min-height: 0; }
+
+    /* K2 Plus Precision Instrument */
+    .k2-row { display: flex; align-items: center; gap: 1.6vw; }
+    .ring-box {
+      position: relative; width: clamp(104px, 9.5vw, 148px); height: clamp(104px, 9.5vw, 148px); flex-shrink: 0;
+    }
+    .ring-box svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-num { font-size: clamp(1.5rem, 2.2vw, 2.3rem); font-weight: 800; line-height: 1; }
+    .ring-lbl { font-size: clamp(0.68rem, 0.8vw, 0.84rem); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px; }
+
+    .k2-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1vh; }
+    .k2-name { font-size: clamp(0.95rem, 1.25vw, 1.32rem); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .k2-sub { font-size: clamp(0.8rem, 0.96vw, 1rem); color: var(--cyan); }
+    .thermals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7vw; }
+    .therm {
+      background: rgba(4, 8, 15, 0.5); border: 1px solid var(--border);
+      border-radius: 14px; padding: 0.9vh 0.8vw;
+    }
+    .therm small { display: block; font-size: clamp(0.68rem, 0.8vw, 0.84rem); color: var(--subtle); text-transform: uppercase; letter-spacing: 0.06em; }
+    .therm strong { display: block; font-family: var(--font-mono); font-size: clamp(1.05rem, 1.42vw, 1.52rem); margin-top: 2px; }
+    .therm-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.08); margin-top: 6px; overflow: hidden; }
+    .therm-fill { height: 100%; border-radius: 99px; transition: width 600ms var(--ease); }
+
+    /* Bottom-Right Card: Hourly Weather + House + LAN */
+    .house-card { flex: 1; justify-content: space-between; gap: 1.4vh; }
+    .hourly-row {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6vw;
+    }
+    .h-slot {
+      background: rgba(4, 8, 15, 0.45); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px; padding: 0.9vh 0.5vw; text-align: center;
+    }
+    .h-time { font-family: var(--font-mono); font-size: clamp(0.7rem, 0.82vw, 0.86rem); color: var(--muted); }
+    .h-temp { font-size: clamp(0.95rem, 1.25vw, 1.32rem); font-weight: 700; margin: 4px 0 2px; }
+    .h-rain { font-family: var(--font-mono); font-size: clamp(0.68rem, 0.78vw, 0.82rem); color: var(--cyan); }
+
+    .house-split {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 1vw; flex: 1; min-height: 0;
+    }
+    .sub-panel {
+      background: rgba(4, 8, 15, 0.44); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px; padding: 1.2vh 1vw; overflow: hidden;
+    }
+    .sub-panel h4 {
+      margin: 0 0 0.7vh; font-family: var(--font-mono); font-size: clamp(0.7rem, 0.82vw, 0.86rem);
+      color: var(--cyan); text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .mini-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.55vh; }
+    .mini-list li {
+      font-size: clamp(0.8rem, 0.96vw, 1rem); color: #dce7f3;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .k2-eta { font-size: clamp(0.95rem, 1.3vw, 1.35rem); color: var(--cyan); font-weight: 600; }
-    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vw; margin-top: 0.6vh; }
-    .metric {
-      background: var(--panel-2); border: 1px solid var(--border); border-radius: 16px;
-      padding: 1.4vh 1.1vw;
-    }
-    .metric span { display: block; font-size: clamp(0.8rem, 1vw, 1rem); color: var(--muted); }
-    .metric b { display: block; font-size: clamp(1.25rem, 1.9vw, 2rem); margin-top: 4px; }
+    .lan-row { display: flex; align-items: center; justify-content: space-between; font-size: clamp(0.78rem, 0.92vw, 0.96rem); }
+    .led-sm { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .led-sm.on { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .led-sm.off { background: #475569; }
 
-    /* Right Column: Memory + Weather + Scenes */
-    .right-col { display: flex; flex-direction: column; gap: 2vh; min-height: 0; }
-    .lists-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2vw; flex: 1; min-height: 0; }
-    .list-box {
-      background: var(--panel-2); border: 1px solid var(--border); border-radius: 18px;
-      padding: 1.6vh 1.3vw; overflow: hidden;
+    /* ============================================================
+       MODE 2: GALERIA (Museum-Grade 65" Ambient Art Mode)
+       ============================================================ */
+    #view-galeria {
+      grid-template-columns: 1fr; align-items: end;
     }
-    .list-box h3 { margin: 0 0 1vh; font-size: clamp(0.9rem, 1.2vw, 1.25rem); color: var(--cyan); }
-    .list-box ul { margin: 0; padding-left: 1.2em; font-size: clamp(0.9rem, 1.15vw, 1.2rem); line-height: 1.5; }
-    .list-box li { margin-bottom: 0.4vh; }
+    body.mode-galeria .topbar { opacity: 0; pointer-events: none; height: 0; overflow: hidden; margin: 0; }
+    body.mode-galeria .tv-shell { gap: 0; }
+    .galeria-stage {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      padding: 0 1vw 4vh; height: 100%;
+    }
+    .gal-clock {
+      font-size: clamp(6rem, 11.5vw, 13rem); font-weight: 200; letter-spacing: -0.055em;
+      line-height: 0.9; color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+    .gal-date {
+      font-family: var(--font-serif); font-style: italic;
+      font-size: clamp(1.6rem, 2.6vw, 2.9rem); color: rgba(219, 234, 254, 0.85);
+      margin-top: 1.2vh; text-transform: capitalize;
+    }
+    .gal-whisper {
+      text-align: right; display: flex; flex-direction: column; gap: 0.8vh; align-items: flex-end;
+    }
+    .gal-temp { font-size: clamp(2.6rem, 4.4vw, 4.8rem); font-weight: 300; line-height: 1; }
+    .gal-meta { font-size: clamp(1rem, 1.35vw, 1.45rem); color: var(--muted); }
 
-    /* D-pad Focusable Scene Footer */
-    .scenes {
-      display: flex; gap: 1vw; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    /* Floating Spotlight Toast over Galeria/Cinema when LIVE Voice/Alexa speaks (never overlaps topbar!) */
+    .galeria-toast {
+      position: fixed; bottom: 11.5vh; left: 50%; transform: translateX(-50%) translateY(20px);
+      width: min(1040px, 84vw); z-index: 30; opacity: 0; pointer-events: none;
+      background: rgba(8, 15, 26, 0.9); border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 26px; padding: 2.2vh 2.4vw; backdrop-filter: blur(28px);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+      transition: opacity 320ms var(--ease), transform 320ms var(--ease);
     }
-    .scene-btns { display: flex; gap: 0.9vw; flex-wrap: wrap; }
-    .tv-btn {
-      font: inherit; font-size: clamp(0.9rem, 1.15vw, 1.2rem); font-weight: 700;
-      padding: 1.2vh 1.5vw; border-radius: 14px; cursor: pointer;
-      background: var(--panel-2); color: var(--text); border: 2px solid var(--border);
-      transition: transform .15s, border-color .15s, background .15s;
+    .galeria-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ============================================================
+       MODE 3: OFICINA 3D (Full-Screen Creality K2 Plus Cockpit)
+       ============================================================ */
+    #view-oficina { grid-template-columns: 1fr 1.15fr; gap: 2vw; }
+    .oficina-ring { width: clamp(210px, 22vw, 320px); height: clamp(210px, 22vw, 320px); margin: auto; }
+    .oficina-therms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2vw; margin-top: 2vh; }
+    .oficina-therms .therm { padding: 2vh 1.4vw; }
+    .oficina-therms .therm strong { font-size: clamp(1.8rem, 2.9vw, 3.1rem); }
+
+    /* ============================================================
+       MODE 4: CINEMA (Living Room Streaming & Media Launcher)
+       ============================================================ */
+    #view-cinema { grid-template-columns: 1fr; }
+    .apps-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw;
+      flex: 1; align-content: center;
     }
-    .tv-btn:hover, .tv-btn:focus {
-      outline: none; border-color: var(--cyan); background: rgba(56, 189, 248, 0.22);
-      transform: scale(1.04); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25);
+    .app-tile {
+      font: inherit; color: #fff; text-align: left; cursor: pointer;
+      background: var(--glass-strong); border: 1.5px solid var(--border);
+      border-radius: 24px; padding: 2.8vh 1.8vw;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 18vh;
+      transition: transform 200ms var(--ease), border-color 200ms var(--ease), box-shadow 200ms var(--ease);
     }
-    .k2b-foot { color: var(--muted); font-size: clamp(0.8rem, 1.05vw, 1.1rem); }
+    .app-tile:hover, .app-tile:focus {
+      outline: none; transform: scale(1.045); border-color: var(--cyan);
+      box-shadow: 0 20px 50px rgba(56, 189, 248, 0.25), 0 0 0 4px rgba(56, 189, 248, 0.25);
+    }
+    .app-emoji { font-size: clamp(1.9rem, 3vw, 3.2rem); }
+    .app-name { font-size: clamp(1.25rem, 1.75vw, 1.85rem); font-weight: 800; margin-top: 1.4vh; }
+    .app-hint { font-size: clamp(0.8rem, 0.98vw, 1.02rem); color: var(--muted); }
+
+    /* BOTTOM FLOATING DOCK + NEWS WHISPER */
+    .dock-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 1.5vw;
+      flex-shrink: 0;
+    }
+    .dock-pills {
+      display: flex; align-items: center; gap: 0.65vw;
+      padding: 0.65vh 0.7vw; border-radius: 999px;
+      background: rgba(8, 14, 24, 0.72); border: 1px solid var(--border);
+      backdrop-filter: blur(22px);
+    }
+    .dock-btn {
+      font: inherit; font-size: clamp(0.82rem, 1vw, 1.04rem); font-weight: 700;
+      color: var(--muted); background: transparent; border: 1.5px solid transparent;
+      padding: 0.9vh 1.25vw; border-radius: 999px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.45vw;
+      transition: all 180ms var(--ease); white-space: nowrap;
+    }
+    .dock-btn.active {
+      background: rgba(56, 189, 248, 0.18); color: #ffffff;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .dock-btn.mic-cta {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(56, 189, 248, 0.24));
+      color: #ecfdf5; border-color: rgba(52, 211, 153, 0.5);
+    }
+    .dock-btn.mic-cta.listening {
+      background: linear-gradient(135deg, #10b981, #0ea5e9); color: #041016;
+      box-shadow: 0 0 28px rgba(52, 211, 153, 0.5);
+    }
+    .dock-btn:hover, .dock-btn:focus {
+      outline: none; color: #fff; border-color: var(--cyan);
+      transform: translateY(-1px); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .news-whisper {
+      flex: 1; min-width: 0; max-width: 44vw; text-align: right;
+      display: flex; align-items: center; justify-content: flex-end; gap: 0.8vw;
+      font-size: clamp(0.8rem, 0.96vw, 1.02rem); color: var(--muted);
+    }
+    .news-tag {
+      font-family: var(--font-mono); font-size: 0.78em; font-weight: 700;
+      color: var(--amber); background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 6px; padding: 3px 8px;
+      flex-shrink: 0;
+    }
+    .news-text {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      transition: opacity 400ms var(--ease);
+    }
+
+    @media (max-width: 1000px) {
+      #view-sala, #view-oficina { grid-template-columns: 1fr; }
+      .apps-grid { grid-template-columns: repeat(2, 1fr); }
+      .news-whisper { display: none; }
+    }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="clock-wrap">
-      <div class="clock" id="clock">--:--</div>
-      <div class="date" id="date">Carregando...</div>
-    </div>
-    <div class="pills">
-      <div class="pill" id="weather-pill">☁️ Carregando clima...</div>
-      <div class="pill"><span class="dot"></span><span id="brain-pill">WarpGrid Edge K2B</span></div>
-    </div>
-  </header>
+  <canvas id="ambient-canvas"></canvas>
+  <div class="vignette"></div>
 
-  <section id="alert-banner">
-    <h2 id="alert-title">Aviso da Casa</h2>
-    <p id="alert-msg"></p>
-  </section>
+  <!-- Floating Spotlight Toast (visible over Galeria or Cinema when Voice/Alexa speaks) -->
+  <div class="galeria-toast" id="galeria-toast">
+    <div class="ai-source-row" id="toast-source">🎙️ TINY-WARPGRID · GEMMA LOCAL</div>
+    <div class="ai-question" id="toast-q" style="margin-top:0.5vh;"></div>
+    <div class="ai-answer" id="toast-a" style="margin-top:0.6vh;"></div>
+  </div>
 
-  <main class="stage">
-    <!-- Hero: Creality K2 Plus Live Workshop Monitor -->
-    <section class="panel">
-      <div class="panel-title">
-        <span>🖨️ Creality K2 Plus · Ao Vivo</span>
-        <span class="badge" id="k2-badge">Conectando...</span>
+  <div class="tv-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="time-block">
+        <div class="clock" id="clock">22:15<span class="clock-sec" id="clock-sec">00</span></div>
+        <div class="date-stack">
+          <div class="greeting" id="greeting">Boa noite</div>
+          <div class="date-str" id="date-str">Carregando data...</div>
+        </div>
       </div>
-      <div class="k2-hero">
-        <div class="ring-wrap">
-          <svg viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10" />
-            <circle id="ring-fg" cx="60" cy="60" r="50" fill="none" stroke="#38BDF8" stroke-width="10"
-                    stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+
+      <div class="top-right">
+        <div class="weather-chip">
+          <svg class="w-icon" id="w-icon" viewBox="0 0 48 48" fill="none">
+            <circle cx="24" cy="24" r="10" fill="#fbbf24" opacity="0.9"/>
+            <path d="M14 34h21a7 7 0 0 0 1-13.9A10 10 0 0 0 16.5 18 7.5 7.5 0 0 0 14 34Z" fill="#e2e8f0" opacity="0.92"/>
           </svg>
-          <div class="ring-center">
-            <div class="ring-pct" id="k2-pct">0%</div>
-            <div class="ring-sub" id="k2-state-txt">Standby</div>
+          <div>
+            <div class="w-temp mono" id="w-temp">--°C</div>
+            <div class="w-meta" id="w-meta">Carregando clima...</div>
           </div>
         </div>
-        <div class="k2-details">
-          <div class="k2-file" id="k2-file">Nenhuma impressao ativa</div>
-          <div class="k2-eta" id="k2-eta">Guardiao K2 Plus ativo · aviso falado automatico ao finalizar</div>
-          <div class="metrics">
-            <div class="metric"><span>Bico</span><b id="k2-nozzle">--°C</b></div>
-            <div class="metric"><span>Mesa</span><b id="k2-bed">--°C</b></div>
-            <div class="metric"><span>Camara</span><b id="k2-chamber">--°C</b></div>
+
+        <div class="status-pill" id="voice-pill">
+          <span class="pulse-dot cyan" id="voice-dot"></span>
+          <span id="voice-pill-txt">Diga "TV..."</span>
+        </div>
+
+        <div class="status-pill">
+          <span class="pulse-dot"></span>
+          <span class="mono" id="brain-pill">Gemma-4-E2B · --°C</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN VIEWS -->
+    <main class="views-wrap">
+      <!-- VIEW 1: SALA (Default 65" Living Room Centerpiece) -->
+      <section class="view active" id="view-sala">
+        <!-- LEFT HERO: AI VOICE & GEMMA LIVE SPOTLIGHT -->
+        <article class="card ai-stage">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">TINY-WARPGRID · IA LOCAL DA SALA</div>
+              <div class="card-title">Gemma &amp; Controle por Voz em Tempo Real</div>
+            </div>
+            <span class="chip green" id="ai-state-chip">● AO VIVO · PRONTO</span>
+          </div>
+
+          <div class="ai-hero-row">
+            <div class="orb-wrap" id="voice-orb" onclick="toggleVoiceWake()" title="Clique ou aperte Espaço para falar com a TV">
+              <div class="orb-ring"></div>
+              <div class="orb-core" id="orb-core">✦</div>
+            </div>
+            <div class="ai-dialog">
+              <div class="ai-source-row" id="ai-source">✦ GEMMA-4-E2B · 100% LOCAL NO KICKPI K2B</div>
+              <div class="ai-question" id="ai-question">Experimente dizer "TV, como está a minha impressora?" ou "Alexa, abre Gemma"</div>
+              <div class="ai-answer" id="ai-answer">Sua sala está conectada. Pergunte sobre o clima, notícias, impressora K2 Plus ou peça vídeos no YouTube.</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="voice-prompts">
+              <button class="v-pill" onclick="askTV('TV, como esta a minha impressora?')">🖨️ "TV, como está a impressora?"</button>
+              <button class="v-pill" onclick="askTV('TV, qual o clima hoje?')">🌦️ "TV, qual o clima?"</button>
+              <button class="v-pill" onclick="askTV('TV, quem esta na rede?')">📡 "TV, status da rede"</button>
+              <button class="v-pill" onclick="triggerScene('lofi_youtube')">🎵 Lo-Fi Jazz no YouTube</button>
+              <button class="v-pill" onclick="triggerScene('bom_dia')">☀️ Briefing Bom Dia</button>
+            </div>
+
+            <div class="history-strip" id="history-strip">
+              <div class="hist-item">
+                <div class="hist-q">Sincronizado com Alexa &amp; Celular</div>
+                <div class="hist-a">Tudo o que você pergunta na Echo Dot aparece aqui na hora</div>
+              </div>
+              <div class="hist-item">
+                <div class="hist-q">Controle Remoto no Celular</div>
+                <div class="hist-a" id="remote-url-hint">http://tiny-warpgrid.local:8080</div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- RIGHT STACK: K2 PLUS + FORECAST & HOUSE -->
+        <div class="right-stack">
+          <!-- Creality K2 Plus Instrument -->
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">OFICINA 3D · MOONRAKER</div>
+                <div class="card-title">Creality K2 Plus</div>
+              </div>
+              <span class="chip" id="k2-badge">CONECTANDO</span>
+            </div>
+            <div class="k2-row">
+              <div class="ring-box">
+                <svg viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="9" />
+                  <circle id="ring-fg" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="9"
+                          stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+                </svg>
+                <div class="ring-mid">
+                  <div class="ring-num mono" id="k2-pct">0%</div>
+                  <div class="ring-lbl" id="k2-state-txt">STANDBY</div>
+                </div>
+              </div>
+              <div class="k2-info">
+                <div class="k2-name" id="k2-file">Pronta para imprimir</div>
+                <div class="k2-sub" id="k2-eta">Guardião K2 Plus ativo · alertas na TV</div>
+                <div class="thermals">
+                  <div class="therm">
+                    <small>Bico</small>
+                    <strong id="k2-nozzle">--°C</strong>
+                    <div class="therm-bar"><div class="therm-fill" id="bar-nozzle" style="width:12%;background:var(--cyan);"></div></div>
+                  </div>
+                  <div class="therm">
+                    <small>Mesa</small>
+                    <strong id="k2-bed">--°C</strong>
+                    <div class="therm-bar"><div class="therm-fill" id="bar-bed" style="width:20%;background:var(--emerald);"></div></div>
+                  </div>
+                  <div class="therm">
+                    <small>Câmara</small>
+                    <strong id="k2-chamber">--°C</strong>
+                    <div class="therm-bar"><div class="therm-fill" id="bar-chamber" style="width:30%;background:var(--amber);"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Hourly Forecast + House & LAN Constellation -->
+          <article class="card house-card">
+            <div class="card-head" style="margin-bottom:0.8vh;">
+              <div>
+                <div class="card-kicker">PREVISÃO &amp; CASA INTELIGENTE</div>
+                <div class="card-title" id="city-title">Próximas Horas &amp; Memória</div>
+              </div>
+              <span class="chip amber" id="minmax-chip">--° / --°</span>
+            </div>
+
+            <div class="hourly-row" id="hourly-row">
+              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+            </div>
+
+            <div class="house-split">
+              <div class="sub-panel">
+                <h4>⏰ Lembretes &amp; Compras</h4>
+                <ul class="mini-list" id="tv-house-list">
+                  <li style="color:var(--muted)">Sem pendências no momento</li>
+                </ul>
+              </div>
+              <div class="sub-panel">
+                <h4>📡 Constelação LAN</h4>
+                <div class="mini-list" id="tv-lan-list">
+                  <div class="lan-row"><span><span class="led-sm on"></span>KickPi K2B</span><span class="mono" style="color:var(--emerald)">ON</span></div>
+                  <div class="lan-row"><span><span class="led-sm on"></span>K2 Plus</span><span class="mono" id="lan-k2">--</span></div>
+                  <div class="lan-row"><span><span class="led-sm on"></span>Echo Dot BT</span><span class="mono" style="color:var(--cyan)">READY</span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 2: GALERIA (Ultra-Clean Museum Ambient Art Mode for 65" Living Room TV) -->
+      <section class="view" id="view-galeria">
+        <div class="galeria-stage">
+          <div>
+            <div class="gal-clock" id="gal-clock" style="font-variant-numeric:tabular-nums;">22:15</div>
+            <div class="gal-date" id="gal-date">Sábado, 19 de dezembro</div>
+          </div>
+          <div class="gal-whisper">
+            <div class="gal-temp" id="gal-temp" style="font-variant-numeric:tabular-nums;">22°C</div>
+            <div class="gal-meta" id="gal-meta">São Paulo · K2 Plus Standby · Diga "TV..." ou "Alexa, abre Gemma"</div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Right Column: House Memory & Quick Living Room Info -->
-    <section class="panel right-col">
-      <div class="panel-title">
-        <span>🏠 Painel da Casa</span>
-        <span class="badge" id="guardian-badge">Guardiao ON</span>
-      </div>
-      <div class="lists-grid">
-        <div class="list-box">
-          <h3>⏰ Lembretes</h3>
-          <ul id="tv-rems"><li style="color:var(--muted)">Nenhum pendente</li></ul>
-        </div>
-        <div class="list-box">
-          <h3>🛒 Lista de Compras</h3>
-          <ul id="tv-shop"><li style="color:var(--muted)">Lista vazia</li></ul>
-        </div>
-      </div>
-      <div class="list-box" style="flex:0">
-        <h3>💬 Ultimo Aviso / Controle pelo Celular</h3>
-        <div id="tv-hint" style="font-size:clamp(0.9rem,1.15vw,1.2rem);color:var(--muted)">
-          Controle voz, YouTube, Netflix e K2 Plus em <b style="color:#fff" id="tv-origin">http://tiny-warpgrid.local:8080</b>
-        </div>
-      </div>
-    </section>
-  </main>
+      <!-- VIEW 3: OFICINA 3D (Full-Screen Creality K2 Plus Telemetry) -->
+      <section class="view" id="view-oficina">
+        <article class="card" style="justify-content:center;align-items:center;text-align:center;">
+          <div class="card-kicker" style="margin-bottom:1.5vh;">CREALITY K2 PLUS · MONITORAMENTO AO VIVO</div>
+          <div class="ring-box oficina-ring">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
+              <circle id="ring-fg-big" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="8"
+                      stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+            </svg>
+            <div class="ring-mid">
+              <div class="ring-num mono" style="font-size:clamp(2.8rem,4.8vw,5.2rem);" id="k2-pct-big">0%</div>
+              <div class="ring-lbl" style="font-size:clamp(0.9rem,1.2vw,1.3rem);" id="k2-state-big">STANDBY</div>
+            </div>
+          </div>
+          <div class="k2-name" style="margin-top:2vh;font-size:clamp(1.3rem,1.9vw,2rem);" id="k2-file-big">Pronta para imprimir</div>
+          <div class="k2-sub" style="margin-top:0.6vh;font-size:clamp(1rem,1.35vw,1.45rem);" id="k2-eta-big">Guardião automático ativo</div>
+        </article>
 
-  <footer class="scenes">
-    <div class="scene-btns">
-      <button class="tv-btn" onclick="triggerScene('bom_dia')">☀️ Bom Dia (Voz)</button>
-      <button class="tv-btn" onclick="triggerScene('lofi_youtube')">🎵 Lo-Fi YouTube</button>
-      <button class="tv-btn" onclick="triggerScene('noticiario')">📰 Noticias Ao Vivo</button>
-      <button class="tv-btn" onclick="triggerScene('modo_cinema')">🎬 Modo Cinema</button>
-      <button class="tv-btn" onclick="speakK2()">🔊 Ler Status K2 Plus</button>
-    </div>
-    <div class="k2b-foot" id="k2b-foot">Tiny-WarpGrid · ARM64 Local AI</div>
-  </footer>
+        <article class="card" style="justify-content:space-between;">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">TELEMETRIA TÉRMICA &amp; AÇÕES</div>
+              <div class="card-title">Controle Rápido da Impressora</div>
+            </div>
+            <span class="chip green" id="oficina-guardian">🔔 GUARDIÃO ON</span>
+          </div>
+          <div class="oficina-therms">
+            <div class="therm"><small>Bico (Nozzle)</small><strong id="k2-noz-big">--°C</strong></div>
+            <div class="therm"><small>Mesa (Bed)</small><strong id="k2-bed-big">--°C</strong></div>
+            <div class="therm"><small>Câmara</small><strong id="k2-chm-big">--°C</strong></div>
+          </div>
+          <div style="display:flex;gap:1vw;flex-wrap:wrap;margin-top:2vh;">
+            <button class="v-pill" onclick="askTV('TV, como esta a minha impressora?')">🔊 Ler Status Completo</button>
+            <button class="v-pill" onclick="setMode('sala')">🏠 Voltar para Sala</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- VIEW 4: CINEMA (Living Room Streaming & Media Launcher) -->
+      <section class="view" id="view-cinema">
+        <article class="card" style="justify-content:space-between;">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">MODO CINEMA · 65 POLEGADAS</div>
+              <div class="card-title">Entretenimento &amp; Cenas da Sala</div>
+            </div>
+            <div style="display:flex;gap:0.7vw;">
+              <button class="v-pill" onclick="tvKey('vol_down')">🔉 Vol -</button>
+              <button class="v-pill" onclick="tvKey('vol_up')">🔊 Vol +</button>
+              <button class="v-pill" onclick="tvKey('mute')">🔇 Mudo</button>
+            </div>
+          </div>
+          <div class="apps-grid">
+            <button class="app-tile" onclick="launchApp('youtube')">
+              <span class="app-emoji">▶️</span>
+              <div><div class="app-name">YouTube</div><div class="app-hint">Vídeos &amp; Música 4K</div></div>
+            </button>
+            <button class="app-tile" onclick="launchApp('netflix')">
+              <span class="app-emoji">🎬</span>
+              <div><div class="app-name">Netflix</div><div class="app-hint">Filmes &amp; Séries</div></div>
+            </button>
+            <button class="app-tile" onclick="launchApp('prime')">
+              <span class="app-emoji">🍿</span>
+              <div><div class="app-name">Prime Video</div><div class="app-hint">Cinema na Sala</div></div>
+            </button>
+            <button class="app-tile" onclick="launchApp('disney')">
+              <span class="app-emoji">✨</span>
+              <div><div class="app-name">Disney+</div><div class="app-hint">Família &amp; Pixar</div></div>
+            </button>
+            <button class="app-tile" onclick="launchApp('max')">
+              <span class="app-emoji">🎭</span>
+              <div><div class="app-name">Max</div><div class="app-hint">HBO &amp; Estreias</div></div>
+            </button>
+            <button class="app-tile" onclick="launchApp('globoplay')">
+              <span class="app-emoji">📺</span>
+              <div><div class="app-name">Globoplay</div><div class="app-hint">Ao Vivo &amp; Novelas</div></div>
+            </button>
+            <button class="app-tile" onclick="launchApp('spotify')">
+              <span class="app-emoji">🎵</span>
+              <div><div class="app-name">Spotify</div><div class="app-hint">Trilha Sonora da Sala</div></div>
+            </button>
+            <button class="app-tile" onclick="triggerScene('lofi_youtube')">
+              <span class="app-emoji">🌙</span>
+              <div><div class="app-name">Lo-Fi Jazz</div><div class="app-hint">Ambiente Instantâneo</div></div>
+            </button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- BOTTOM FLOATING DOCK + LIVE HEADLINES WHISPER -->
+    <footer class="dock-bar">
+      <div class="dock-pills" role="navigation" aria-label="Modos da TV">
+        <button class="dock-btn active" id="dock-sala" onclick="setMode('sala')">🏠 Sala</button>
+        <button class="dock-btn" id="dock-galeria" onclick="setMode('galeria')">🖼️ Galeria</button>
+        <button class="dock-btn" id="dock-oficina" onclick="setMode('oficina')">🖨️ Oficina 3D</button>
+        <button class="dock-btn" id="dock-cinema" onclick="setMode('cinema')">🎬 Cinema</button>
+        <button class="dock-btn mic-cta" id="dock-mic" onclick="toggleVoiceWake()">🎙️ Escutar "TV..."</button>
+      </div>
+      <div class="news-whisper">
+        <span class="news-tag" id="news-source">BRASIL</span>
+        <span class="news-text" id="news-text">Tiny-WarpGrid · 100% Privado no KickPi K2B</span>
+      </div>
+    </footer>
+  </div>
 
   <script>
     const $ = id => document.getElementById(id);
-    const params = new URLSearchParams(location.search);
-    if (params.get('alert_msg') || params.get('alert_title')) {
-      $('alert-banner').style.display = 'block';
-      $('alert-title').textContent = params.get('alert_title') || 'WarpGrid Edge';
-      $('alert-msg').textContent = params.get('alert_msg') || '';
-    }
+    let currentMode = 'sala';
+    let headlines = [];
+    let headlineIdx = 0;
+    let voiceActive = false;
+    let recognition = null;
+    let toastTimer = null;
 
+    /* -----------------------------------------------------------
+       1. Living Aurora Canvas (dynamic palette by hour of day)
+       ----------------------------------------------------------- */
+    (function initAurora() {
+      const c = $('ambient-canvas');
+      const ctx = c.getContext('2d');
+      let w = 0, h = 0;
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        w = c.width = Math.floor(window.innerWidth * dpr);
+        h = c.height = Math.floor(window.innerHeight * dpr);
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      function paletteForHour(hr) {
+        if (hr >= 6 && hr < 11)  return ['rgba(56,189,248,0.22)', 'rgba(251,191,36,0.16)', 'rgba(52,211,153,0.14)']; // Dawn
+        if (hr >= 11 && hr < 17) return ['rgba(14,165,233,0.20)', 'rgba(52,211,153,0.16)', 'rgba(99,102,241,0.14)']; // Day
+        if (hr >= 17 && hr < 20) return ['rgba(251,146,60,0.22)', 'rgba(167,139,250,0.18)', 'rgba(56,189,248,0.14)']; // Sunset
+        return ['rgba(14,165,233,0.20)', 'rgba(16,185,129,0.15)', 'rgba(99,102,241,0.17)']; // Midnight velvet
+      }
+
+      let t = 0;
+      const stars = Array.from({length: 55}, () => ({
+        x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.4, p: Math.random() * 6.28
+      }));
+      function frame() {
+        t += 0.0045;
+        const pal = paletteForHour(new Date().getHours());
+        ctx.fillStyle = '#04070d';
+        ctx.fillRect(0, 0, w, h);
+
+        const orbs = [
+          { x: w * (0.20 + 0.14 * Math.sin(t * 0.9)), y: h * (0.28 + 0.12 * Math.cos(t * 0.7)), r: Math.max(w, h) * 0.52, col: pal[0] },
+          { x: w * (0.80 + 0.12 * Math.cos(t * 0.6)), y: h * (0.70 + 0.14 * Math.sin(t * 0.8)), r: Math.max(w, h) * 0.50, col: pal[1] },
+          { x: w * (0.50 + 0.16 * Math.sin(t * 0.5 + 2)), y: h * (0.45 + 0.15 * Math.cos(t * 0.5 + 1)), r: Math.max(w, h) * 0.45, col: pal[2] },
+        ];
+        ctx.globalCompositeOperation = 'screen';
+        for (const o of orbs) {
+          const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
+          g.addColorStop(0, o.col);
+          g.addColorStop(1, 'rgba(4,7,13,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+        }
+        // Subtle luminous ribbon waves in Galeria mode
+        if (document.body.classList.contains('mode-galeria')) {
+          ctx.lineWidth = 1.6;
+          for (let band = 0; band < 3; band++) {
+            ctx.beginPath();
+            ctx.strokeStyle = band === 0 ? 'rgba(56,189,248,0.16)' : (band === 1 ? 'rgba(52,211,153,0.14)' : 'rgba(167,139,250,0.13)');
+            for (let x = 0; x <= w; x += Math.max(24, w / 48)) {
+              const nx = x / w;
+              const y = h * (0.36 + band * 0.08) + Math.sin(nx * 4.2 + t * (1.2 + band * 0.3) + band) * h * 0.09;
+              if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          for (const s of stars) {
+            const a = 0.15 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2 + s.p));
+            ctx.fillStyle = `rgba(226,242,255,${a.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(s.x * w, s.y * h, s.r, 0, 6.283);
+            ctx.fill();
+          }
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+
+    /* -----------------------------------------------------------
+       2. Editorial Clock & Greeting
+       ----------------------------------------------------------- */
     function tickClock() {
       const now = new Date();
-      $('clock').textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      $('date').textContent = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+      const hhmm = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      $('clock').innerHTML = `${hhmm}<span class="clock-sec">${ss}</span>`;
+      $('gal-clock').textContent = hhmm;
+
+      const dateText = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+      $('date-str').textContent = dateText;
+      $('gal-date').textContent = dateText;
+
+      const h = now.getHours();
+      $('greeting').textContent = h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite');
     }
 
-    async function refreshTV() {
+    /* -----------------------------------------------------------
+       3. Mode Switcher (Sala / Galeria / Oficina 3D / Cinema)
+       ----------------------------------------------------------- */
+    function setMode(mode) {
+      if (!['sala', 'galeria', 'oficina', 'cinema'].includes(mode)) return;
+      currentMode = mode;
+      document.body.classList.toggle('mode-galeria', mode === 'galeria');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      $('view-' + mode).classList.add('active');
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+      const btn = $('dock-' + mode);
+      if (btn) btn.classList.add('active');
+    }
+
+    /* -----------------------------------------------------------
+       4. Live AI Spotlight + SSE Real-Time Event Stream
+       ----------------------------------------------------------- */
+    function renderSpotlight(ev, allowToast = true) {
+      if (!ev) return;
+      const srcMap = {
+        alexa: '🔵 ALEXA ECHO DOT → GEMMA LOCAL',
+        tv_voice: '🎙️ VOZ DA TV → TINY-WARPGRID',
+        tv_shortcut: '📺 ATALHO TV → TINY-WARPGRID',
+        hub: '📱 CELULAR / HUB → GEMMA LOCAL',
+        system: '✦ GEMMA-4-E2B · 100% LOCAL NO KICKPI K2B',
+      };
+      const srcLabel = srcMap[ev.source] || '✦ TINY-WARPGRID · GEMMA LOCAL';
+      const qText = ev.question ? `"${ev.question}"` : 'Pronto para ouvir você na sala';
+      const aText = ev.answer || '';
+
+      $('ai-source').textContent = srcLabel + (ev.elapsed_s ? ` · ${ev.elapsed_s}s` : '');
+      if (ev.question) $('ai-question').textContent = qText;
+      if (aText) $('ai-answer').textContent = aText;
+
+      const orb = $('voice-orb');
+      const chip = $('ai-state-chip');
+      orb.classList.remove('thinking', 'listening');
+      if (ev.state === 'thinking') {
+        orb.classList.add('thinking');
+        chip.textContent = '● PENSANDO...';
+        chip.className = 'chip amber';
+      } else if (ev.state === 'speaking') {
+        chip.textContent = '● RESPONDIDO AO VIVO';
+        chip.className = 'chip green';
+      } else if (voiceActive) {
+        orb.classList.add('listening');
+        chip.textContent = '🎙️ OUVINDO "TV..."';
+        chip.className = 'chip green';
+      }
+
+      // If in Galeria or Cinema mode, pop a sleek floating Cinema Spotlight toast ONLY on live incoming events!
+      if (allowToast && (currentMode === 'galeria' || currentMode === 'cinema') && ev.source !== 'system' && aText) {
+        $('toast-source').textContent = srcLabel;
+        $('toast-q').textContent = qText;
+        $('toast-a').textContent = aText;
+        $('galeria-toast').classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $('galeria-toast').classList.remove('show'), 16000);
+      }
+    }
+
+    function renderHistory(items) {
+      if (!items || !items.length) return;
+      $('history-strip').innerHTML = items.slice(0, 2).map(it => `
+        <div class="hist-item">
+          <div class="hist-q">${escapeHtml(it.question || 'Comando')}</div>
+          <div class="hist-a">${escapeHtml(it.answer || '')}</div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function connectEventStream() {
+      try {
+        const es = new EventSource('/api/tv/events');
+        es.onmessage = e => {
+          try {
+            const ev = JSON.parse(e.data);
+            if (ev.type === 'init') {
+              if (ev.spotlight) renderSpotlight(ev.spotlight, false);
+              if (ev.history) renderHistory(ev.history);
+            } else if (ev.type === 'mode' && ev.mode) {
+              setMode(ev.mode);
+            } else if (ev.type === 'spotlight') {
+              renderSpotlight(ev);
+              refreshHistory();
+            }
+          } catch (_) {}
+        };
+        es.onerror = () => { es.close(); setTimeout(connectEventStream, 4000); };
+      } catch (_) {}
+    }
+
+    async function refreshHistory() {
+      try {
+        const d = await (await fetch('/api/tv/history')).json();
+        if (d.history) renderHistory(d.history);
+      } catch (_) {}
+    }
+
+    /* -----------------------------------------------------------
+       5. Direct Voice on TV: Hands-Free Wake Word ("TV, ..." / "Gemma, ...")
+       ----------------------------------------------------------- */
+    function speakOutLoud(text) {
+      if (!text) return;
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'pt-BR';
+          u.rate = 1.05;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+
+    async function askTV(text, speak = true) {
+      renderSpotlight({ state: 'thinking', source: 'tv_voice', question: text, answer: 'Consultando Tiny-WarpGrid no KickPi K2B...' });
+      try {
+        const r = await (await fetch('/api/tv/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, source: 'tv_voice' })
+        })).json();
+        if (r.mode) setMode(r.mode);
+        if (speak && r.say) speakOutLoud(r.say);
+      } catch (err) {
+        renderSpotlight({ state: 'speaking', source: 'tv_voice', question: text, answer: 'Não consegui falar com o KickPi K2B agora.' });
+      }
+    }
+
+    function toggleVoiceWake() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        renderSpotlight({
+          state: 'speaking', source: 'tv_voice',
+          question: 'Voz na TV',
+          answer: 'Este navegador da TV não libera microfone WebSpeech. Use "Alexa, abre Gemma", "Ok Google" ou abra este painel no navegador Chrome / celular!'
+        });
+        return;
+      }
+      if (voiceActive) {
+        voiceActive = false;
+        if (recognition) { try { recognition.stop(); } catch (_) {} }
+        $('voice-orb').classList.remove('listening');
+        $('dock-mic').classList.remove('listening');
+        $('dock-mic').textContent = '🎙️ Escutar "TV..."';
+        $('voice-pill').classList.remove('voice-on');
+        $('voice-pill-txt').textContent = 'Diga "TV..."';
+        return;
+      }
+      voiceActive = true;
+      $('voice-orb').classList.add('listening');
+      $('dock-mic').classList.add('listening');
+      $('dock-mic').textContent = '🎙️ Ouvindo "TV..."';
+      $('voice-pill').classList.add('voice-on');
+      $('voice-pill-txt').textContent = '🎙️ Ouvindo "TV..."';
+
+      recognition = new SR();
+      recognition.lang = 'pt-BR';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.onresult = event => {
+        const res = event.results[event.results.length - 1];
+        if (!res || !res.isFinal) return;
+        const transcript = (res[0].transcript || '').trim();
+        if (!transcript) return;
+        const low = transcript.toLowerCase();
+        // Respond to wake word ("tv ...", "gemma ...", "ei tv ...", "ok tv ...") OR any direct question when mic button active!
+        if (/^(?:ei|oi|olá|ola|ok|hey)?\s*(?:tv|tevê|teve|televisão|televisao|gemma|gema|casa)\b/i.test(low) || transcript.length >= 6) {
+          askTV(transcript, true);
+        }
+      };
+      recognition.onend = () => {
+        if (voiceActive) {
+          setTimeout(() => { try { recognition.start(); } catch (_) {} }, 400);
+        }
+      };
+      recognition.onerror = () => {};
+      try { recognition.start(); } catch (_) {}
+    }
+
+    /* -----------------------------------------------------------
+       6. Live Data Polling: Status, K2 Plus, Weather, Headlines
+       ----------------------------------------------------------- */
+    function thermalColor(val, warn, hot) {
+      if (val >= hot) return 'var(--rose)';
+      if (val >= warn) return 'var(--amber)';
+      return 'var(--cyan)';
+    }
+
+    async function refreshStatus() {
       try {
         const d = await (await fetch('/api/status')).json();
         const k = d.k2b || {};
-        $('brain-pill').textContent = `${k.active_model || 'offline'} · ${k.temp_c || '?'}°C`;
-        if ($('tv-origin')) $('tv-origin').textContent = location.origin;
-        $('k2b-foot').textContent = `Tiny-WarpGrid (${k.ip || location.hostname}) · RAM livre ${Math.round((k.ram_avail_mib||0)/1024*10)/10} GiB`;
-        const g = d.guardian || {};
-        $('guardian-badge').textContent = g.enabled ? '🔔 Guardiao K2 ON' : 'Guardiao OFF';
-        if (g.last_alert) $('tv-hint').textContent = g.last_alert;
+        const modelShort = (k.active_model || 'offline').replace('-pt-en', '').toUpperCase();
+        $('brain-pill').textContent = `${modelShort} · ${k.temp_c || '?'}°C`;
+        const remoteEl = $('remote-url-hint');
+        if (remoteEl) remoteEl.textContent = location.origin;
 
         const p = d.k2plus || {};
         if (p.ok) {
           const pct = Math.min(100, Math.max(0, Number(p.progress_pct || 0)));
-          const circ = 314.16;
-          $('ring-fg').style.strokeDashoffset = (circ * (1 - pct / 100)).toFixed(2);
-          $('ring-fg').style.stroke = p.state === 'printing' ? '#22C55E' : '#38BDF8';
+          const offset = (314.16 * (1 - pct / 100)).toFixed(2);
+          const stroke = p.state === 'printing' ? '#34d399' : '#38bdf8';
+
+          $('ring-fg').style.strokeDashoffset = offset;
+          $('ring-fg').style.stroke = stroke;
+          $('ring-fg-big').style.strokeDashoffset = offset;
+          $('ring-fg-big').style.stroke = stroke;
+
           $('k2-pct').textContent = `${pct.toFixed(0)}%`;
-          $('k2-state-txt').textContent = p.state === 'printing' ? 'Imprimindo' : (p.state || 'Standby');
-          $('k2-badge').textContent = p.state === 'printing' ? '● IMPRIMINDO' : p.state.toUpperCase();
-          $('k2-badge').className = 'badge' + (p.state === 'printing' ? ' printing' : '');
-          $('k2-file').textContent = p.filename || 'Impressora pronta em standby';
-          $('k2-eta').textContent = p.eta_min ? `Tempo restante estimado: ~${Math.round(p.eta_min)} min` : (p.say || 'Pronta para imprimir');
-          $('k2-nozzle').textContent = `${p.nozzle_c}°C`;
-          $('k2-bed').textContent = `${p.bed_c}°C`;
-          $('k2-chamber').textContent = p.chamber_c != null ? `${p.chamber_c}°C` : '--';
+          $('k2-pct-big').textContent = `${pct.toFixed(0)}%`;
+          const stLabel = p.state === 'printing' ? 'IMPRIMINDO' : (p.state || 'STANDBY').toUpperCase();
+          $('k2-state-txt').textContent = stLabel;
+          $('k2-state-big').textContent = stLabel;
+          $('k2-badge').textContent = p.state === 'printing' ? '● IMPRIMINDO' : stLabel;
+          $('k2-badge').className = 'chip' + (p.state === 'printing' ? ' green' : '');
+
+          const fname = p.filename || 'Pronta para imprimir';
+          const etaTxt = p.eta_min ? `Restante: ~${Math.round(p.eta_min)} min` : 'Guardião K2 Plus ativo · alertas automáticos';
+          $('k2-file').textContent = fname;
+          $('k2-file-big').textContent = fname;
+          $('k2-eta').textContent = etaTxt;
+          $('k2-eta-big').textContent = etaTxt;
+
+          const noz = Number(p.nozzle_c || 0), bed = Number(p.bed_c || 0), chm = Number(p.chamber_c || 0);
+          $('k2-nozzle').textContent = `${noz.toFixed(0)}°C`;
+          $('k2-bed').textContent = `${bed.toFixed(0)}°C`;
+          $('k2-chamber').textContent = p.chamber_c != null ? `${chm.toFixed(0)}°C` : '--';
+          $('k2-noz-big').textContent = `${noz.toFixed(1)}°C`;
+          $('k2-bed-big').textContent = `${bed.toFixed(1)}°C`;
+          $('k2-chm-big').textContent = p.chamber_c != null ? `${chm.toFixed(1)}°C` : '--';
+
+          $('bar-nozzle').style.width = Math.min(100, Math.max(8, noz / 2.6)) + '%';
+          $('bar-nozzle').style.background = thermalColor(noz, 80, 180);
+          $('bar-bed').style.width = Math.min(100, Math.max(10, bed / 1.1)) + '%';
+          $('bar-bed').style.background = thermalColor(bed, 45, 75);
+          $('bar-chamber').style.width = Math.min(100, Math.max(12, chm / 0.7)) + '%';
+          $('bar-chamber').style.background = thermalColor(chm, 38, 52);
+
+          $('lan-k2').textContent = `${noz.toFixed(0)}°C`;
+          $('lan-k2').style.color = 'var(--emerald)';
+        } else {
+          $('lan-k2').textContent = 'OFF';
+          $('lan-k2').style.color = 'var(--subtle)';
         }
 
         const db = d.db || {};
-        $('tv-rems').innerHTML = (db.reminders || []).length
-          ? db.reminders.slice(0, 5).map(r => `<li>${r.text}</li>`).join('')
-          : '<li style="color:var(--muted)">Nenhum pendente</li>';
-        $('tv-shop').innerHTML = (db.shopping || []).length
-          ? db.shopping.slice(0, 6).map(s => `<li>${s.item}</li>`).join('')
-          : '<li style="color:var(--muted)">Lista vazia</li>';
-      } catch (e) {}
+        const items = [
+          ...(db.reminders || []).slice(0, 3).map(r => `⏰ ${r.text}`),
+          ...(db.shopping || []).slice(0, 3).map(s => `🛒 ${s.item}`),
+        ];
+        $('tv-house-list').innerHTML = items.length
+          ? items.map(x => `<li>${escapeHtml(x)}</li>`).join('')
+          : '<li style="color:var(--muted)">Casa em ordem · sem pendências</li>';
+      } catch (_) {}
     }
 
     async function refreshWeather() {
       try {
         const w = await (await fetch('/api/weather')).json();
-        if (w.ok) $('weather-pill').textContent = `🌡️ ${w.temp_c}°C · ${w.condition} · chuva ${w.rain_prob_12h}%`;
-      } catch (e) {}
+        if (!w.ok) return;
+        $('w-temp').textContent = `${Math.round(w.temp_c)}°C`;
+        $('w-meta').textContent = `${w.city} · ${w.condition} · chuva ${w.rain_prob_12h}%`;
+        $('city-title').textContent = `${w.city} · Próximas Horas`;
+        $('minmax-chip').textContent = `↑ ${Math.round(w.temp_max_c)}° / ↓ ${Math.round(w.temp_min_c)}°`;
+        $('gal-temp').textContent = `${Math.round(w.temp_c)}°C`;
+        $('gal-meta').textContent = `${w.city} · ${w.condition} · chuva ${w.rain_prob_12h}% · Diga "TV..." ou "Alexa, abre Gemma"`;
+
+        if (Array.isArray(w.hourly) && w.hourly.length) {
+          $('hourly-row').innerHTML = w.hourly.slice(0, 5).map(h => `
+            <div class="h-slot">
+              <div class="h-time">${h.hour}</div>
+              <div class="h-temp mono">${Math.round(h.temp_c)}°</div>
+              <div class="h-rain">💧 ${h.rain_prob}%</div>
+            </div>
+          `).join('');
+        }
+      } catch (_) {}
+    }
+
+    async function refreshNews() {
+      try {
+        const n = await (await fetch('/api/news')).json();
+        if (n.ok && Array.isArray(n.items) && n.items.length) {
+          headlines = n.items;
+          showNextHeadline();
+        }
+      } catch (_) {}
+    }
+
+    function showNextHeadline() {
+      if (!headlines.length) return;
+      const item = headlines[headlineIdx % headlines.length];
+      headlineIdx++;
+      $('news-text').style.opacity = '0';
+      setTimeout(() => {
+        $('news-source').textContent = (item.source || 'BRASIL').toUpperCase().slice(0, 14);
+        $('news-text').textContent = item.title;
+        $('news-text').style.opacity = '1';
+      }, 260);
     }
 
     async function triggerScene(scene) {
       await fetch('/api/scene', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ scene }) });
     }
-    async function speakK2() {
-      const k = await (await fetch('/api/k2plus/status')).json();
-      await fetch('/api/tv/speak', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text: k.say || 'K2 Plus offline.' }) });
+    async function launchApp(app) {
+      await fetch('/api/tv/launch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ app }) });
+    }
+    async function tvKey(action) {
+      await fetch('/api/tv/key', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action }) });
+    }
+
+    // Remote / Keyboard shortcuts (1-4 modes, Space/V voice, G galeria)
+    document.addEventListener('keydown', e => {
+      if (e.key === '1') setMode('sala');
+      else if (e.key === '2' || e.key.toLowerCase() === 'g') setMode(currentMode === 'galeria' ? 'sala' : 'galeria');
+      else if (e.key === '3') setMode('oficina');
+      else if (e.key === '4') setMode('cinema');
+      else if (e.key === ' ' || e.key.toLowerCase() === 'v') { e.preventDefault(); toggleVoiceWake(); }
+    });
+
+    // URL query support (?mode=galeria | ?focus=k2plus | ?alert_msg=...)
+    const qp = new URLSearchParams(location.search);
+    if (qp.get('mode')) setMode(qp.get('mode'));
+    else if (qp.get('focus') === 'k2plus') setMode('oficina');
+    if (qp.get('alert_msg')) {
+      renderSpotlight({ state: 'speaking', source: 'hub', question: qp.get('alert_title') || 'Aviso da Casa', answer: qp.get('alert_msg') });
     }
 
     tickClock(); setInterval(tickClock, 1000);
-    refreshTV(); setInterval(refreshTV, 5000);
+    refreshStatus(); setInterval(refreshStatus, 5000);
     refreshWeather(); setInterval(refreshWeather, 300000);
+    refreshNews(); setInterval(refreshNews, 900000);
+    setInterval(showNextHeadline, 9000);
+    connectEventStream();
   </script>
 </body>
 </html>
