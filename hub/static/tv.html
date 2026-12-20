@@ -255,7 +255,8 @@
       background: rgba(4, 8, 15, 0.52); border: 1px solid var(--border);
       border-radius: 18px; padding: 2vh 1.4vw; display: flex; flex-direction: column; justify-content: center; gap: 1.6vh;
     }
-    .kv-row { display: flex; justify-content: space-between; font-size: clamp(0.82rem, 1.02vw, 1.08rem); padding: 0.9vh 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: clamp(0.76rem, 0.94vw, 1.04rem); padding: 0.85vh 0; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; }
+    .kv-row span { color: var(--muted); }
     .kv-row:last-child { border-bottom: 0; }
     .hourly-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.55vw; flex-shrink: 0; }
     .h-slot { background: rgba(4, 8, 15, 0.5); border: 1px solid var(--border); border-radius: 12px; padding: 0.85vh 0.4vw; text-align: center; }
@@ -376,6 +377,8 @@
       .v-pill { font-size: 0.66rem; padding: 0.45vh 0.75vw; white-space: nowrap; }
       .dock-btn { padding: 0.5vh 0.75vw; font-size: 0.7rem; }
       .car-tab { font-size: 0.64rem; padding: 0.5vh 0.3vw; }
+      .kv-row { font-size: 0.72rem; gap: 6px; padding: 0.65vh 0; }
+      .comp-box { padding: 1.4vh 1vw; gap: 1vh; }
     }
   </style>
 </head>
