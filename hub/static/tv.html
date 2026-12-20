@@ -11,11 +11,10 @@
   <style>
     :root {
       --bg: #04070d;
-      --glass: rgba(11, 18, 30, 0.58);
-      --glass-strong: rgba(14, 23, 38, 0.78);
-      --glass-hi: rgba(255, 255, 255, 0.055);
+      --glass: rgba(11, 18, 30, 0.62);
+      --glass-strong: rgba(14, 23, 38, 0.82);
       --border: rgba(255, 255, 255, 0.09);
-      --border-hi: rgba(125, 211, 252, 0.34);
+      --border-hi: rgba(125, 211, 252, 0.36);
       --fg: #f4f8fc;
       --muted: #98aec4;
       --subtle: #647b93;
@@ -37,11 +36,7 @@
       font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
     }
 
-    /* Full-bleed living atmospheric canvas */
-    #ambient-canvas {
-      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
-      pointer-events: none;
-    }
+    #ambient-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
     .vignette {
       position: fixed; inset: 0; z-index: 1; pointer-events: none;
       background:
@@ -49,452 +44,338 @@
         linear-gradient(180deg, rgba(4, 7, 13, 0.35) 0%, transparent 25%, transparent 72%, rgba(4, 7, 13, 0.72) 100%);
     }
 
-    /* Main 65" Safe-Zone Frame (works cleanly at 960x540 Chromecast, 1280x720, 1920x1080 & 4K!) */
     .tv-shell {
-      position: relative; z-index: 2;
-      width: 100%; height: 100%;
-      padding: 2.6vh 3.2vw 2.2vh;
-      display: flex; flex-direction: column; gap: 1.6vh;
-      transition: opacity 420ms var(--ease);
+      position: relative; z-index: 2; width: 100%; height: 100%;
+      padding: 2.5vh 3vw 2vh; display: flex; flex-direction: column; gap: 1.5vh;
     }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-    /* Compact, zero-overlap Cinema Banner (?banner=...) */
+    /* Optional Cinema Message Banner (?banner=...) */
     .cinema-banner {
       display: none; align-items: center; justify-content: center; gap: 1.2vw;
-      padding: 1vh 2vw; border-radius: 18px; flex-shrink: 0;
+      padding: 0.9vh 2vw; border-radius: 18px; flex-shrink: 0;
       background: linear-gradient(120deg, rgba(244, 63, 94, 0.24) 0%, rgba(251, 113, 133, 0.20) 45%, rgba(251, 191, 36, 0.20) 100%);
       border: 1.5px solid rgba(251, 113, 133, 0.58);
-      box-shadow: 0 12px 38px rgba(244, 63, 94, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-      position: relative; overflow: hidden;
+      box-shadow: 0 12px 36px rgba(244, 63, 94, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
     .cinema-banner.show { display: flex; }
-    .banner-heart { font-size: clamp(1.2rem, 2vw, 2.2rem); animation: heartBeat 1.8s ease-in-out infinite; }
+    .banner-heart { font-size: clamp(1.15rem, 1.9vw, 2.2rem); animation: heartBeat 1.8s ease-in-out infinite; }
     @keyframes heartBeat { 0%, 100% { transform: scale(1); } 25% { transform: scale(1.16); } 50% { transform: scale(1); } }
     .banner-txt {
-      font-family: var(--font-serif); font-style: italic; font-weight: 400;
-      font-size: clamp(1.55rem, 2.8vw, 3.2rem); letter-spacing: 0.015em; line-height: 1.05;
+      font-family: var(--font-serif); font-style: italic;
+      font-size: clamp(1.45rem, 2.6vw, 3.1rem); line-height: 1.05;
       color: #fff5f7; text-shadow: 0 4px 20px rgba(244, 63, 94, 0.55);
     }
-    /* In Galeria mode, center the love banner heroically in the middle of the 65" art screen! */
     body.mode-galeria .cinema-banner.show {
       position: fixed; top: 24vh; left: 50%; transform: translateX(-50%);
       width: min(82vw, 1100px); padding: 2.8vh 4vw; border-radius: 30px; z-index: 15;
     }
     body.mode-galeria .banner-txt { font-size: clamp(2.8rem, 5.4vw, 6.2rem); }
-    body.mode-galeria .banner-heart { font-size: clamp(2.2rem, 4vw, 4.4rem); }
-
-    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
     /* TOP BAR */
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 1.5vw;
-      flex-shrink: 0;
-    }
-    .time-block { display: flex; align-items: baseline; gap: 1.4vw; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 1.5vw; flex-shrink: 0; }
+    .time-block { display: flex; align-items: baseline; gap: 1.3vw; }
     .clock {
-      font-size: clamp(2.6rem, 4.8vw, 5.8rem);
-      font-weight: 300; letter-spacing: -0.045em; line-height: 0.94;
-      font-variant-numeric: tabular-nums;
-      color: #ffffff; text-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+      font-size: clamp(2.6rem, 4.9vw, 6rem); font-weight: 300; letter-spacing: -0.045em;
+      line-height: 0.94; font-variant-numeric: tabular-nums; color: #fff;
     }
-    .clock-sec {
-      font-size: 0.34em; font-weight: 400; color: var(--muted);
-      margin-left: 0.14em; vertical-align: top; opacity: 0.75;
-    }
-    .date-stack { display: flex; flex-direction: column; gap: 0.4vh; }
-    .greeting {
-      font-family: var(--font-serif); font-style: italic;
-      font-size: clamp(1.35rem, 2.05vw, 2.2rem); color: #dbeafe; line-height: 1.05;
-    }
-    .date-str {
-      font-size: clamp(0.92rem, 1.25vw, 1.32rem); color: var(--muted);
-      text-transform: capitalize; font-weight: 500;
-    }
+    .clock-sec { font-size: 0.34em; color: var(--muted); margin-left: 0.14em; vertical-align: top; opacity: 0.72; }
+    .greeting { font-family: var(--font-serif); font-style: italic; font-size: clamp(1.15rem, 1.85vw, 2.05rem); color: #dbeafe; line-height: 1.05; }
+    .date-str { font-size: clamp(0.8rem, 1.08vw, 1.2rem); color: var(--muted); text-transform: capitalize; font-weight: 500; }
 
-    .top-right {
-      display: flex; align-items: center; gap: 1vw; flex-wrap: nowrap;
-    }
+    .top-right { display: flex; align-items: center; gap: 0.9vw; flex-shrink: 0; }
     .weather-chip {
-      display: flex; align-items: center; gap: 1vw;
-      padding: 1.1vh 1.5vw; border-radius: 20px;
-      background: var(--glass); border: 1px solid var(--border);
-      backdrop-filter: blur(22px);
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+      display: flex; align-items: center; gap: 0.85vw; padding: 0.85vh 1.25vw; border-radius: 18px;
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(20px);
     }
-    .w-icon { width: clamp(34px, 3vw, 48px); height: clamp(34px, 3vw, 48px); flex-shrink: 0; }
-    .w-temp { font-size: clamp(1.45rem, 2.1vw, 2.25rem); font-weight: 700; line-height: 1; }
-    .w-meta { font-size: clamp(0.78rem, 0.96vw, 1.02rem); color: var(--muted); line-height: 1.3; }
+    .w-temp { font-size: clamp(1.25rem, 1.85vw, 2.05rem); font-weight: 700; line-height: 1; }
+    .w-meta { font-size: clamp(0.72rem, 0.88vw, 0.96rem); color: var(--muted); line-height: 1.25; }
 
     .status-pill {
-      display: flex; align-items: center; gap: 0.65vw;
-      padding: 1.15vh 1.35vw; border-radius: 999px;
-      background: var(--glass); border: 1px solid var(--border);
-      backdrop-filter: blur(22px); font-size: clamp(0.84rem, 1.05vw, 1.12rem);
-      font-weight: 600; white-space: nowrap;
+      display: flex; align-items: center; gap: 0.55vw; padding: 0.9vh 1.15vw; border-radius: 999px;
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(20px);
+      font-size: clamp(0.74rem, 0.94vw, 1.02rem); font-weight: 600; white-space: nowrap;
     }
-    .status-pill.voice-on {
-      border-color: rgba(52, 211, 153, 0.55);
-      background: rgba(16, 185, 129, 0.16); color: #a7f3d0;
-      box-shadow: 0 0 28px rgba(16, 185, 129, 0.25);
-    }
-    .pulse-dot {
-      width: 10px; height: 10px; border-radius: 50%;
-      background: var(--emerald); box-shadow: 0 0 14px var(--emerald);
-      animation: breathe 2.4s ease-in-out infinite;
-    }
-    .pulse-dot.cyan { background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
-    @keyframes breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.82); } }
+    .status-pill.voice-on { border-color: rgba(52,211,153,0.55); background: rgba(16,185,129,0.16); color: #a7f3d0; }
+    .pulse-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 12px var(--emerald); animation: breathe 2.4s ease-in-out infinite; }
+    .pulse-dot.cyan { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+    @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.42; } }
 
-    /* VIEWS CONTAINER */
+    /* VIEWS */
     .views-wrap { flex: 1; min-height: 0; position: relative; }
-    .view {
-      position: absolute; inset: 0; display: none; min-height: 0;
-      animation: fadeUp 340ms var(--ease);
-    }
+    .view { position: absolute; inset: 0; display: none; min-height: 0; animation: fadeUp 320ms var(--ease); }
     .view.active { display: grid; }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* GLASS CARD SYSTEM */
+    /* CARD SYSTEM */
     .card {
       background: var(--glass); border: 1px solid var(--border);
-      border-radius: 24px; padding: 1.8vh 1.7vw;
-      backdrop-filter: blur(20px);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      border-radius: 24px; padding: 1.8vh 1.7vw; backdrop-filter: blur(22px);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       display: flex; flex-direction: column; min-height: 0; overflow: hidden;
     }
-    .card-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 1vw;
-      margin-bottom: 1vh; flex-shrink: 0;
-    }
-    .card-kicker {
-      font-family: var(--font-mono); font-size: clamp(0.72rem, 0.88vw, 0.92rem);
-      text-transform: uppercase; letter-spacing: 0.12em; color: var(--cyan); font-weight: 700;
-    }
-    .card-title {
-      font-size: clamp(1.1rem, 1.48vw, 1.56rem); font-weight: 700; letter-spacing: -0.015em;
-    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8vw; margin-bottom: 1.1vh; flex-shrink: 0; }
+    .card-kicker { font-family: var(--font-mono); font-size: clamp(0.66rem, 0.8vw, 0.86rem); text-transform: uppercase; letter-spacing: 0.12em; color: var(--cyan); font-weight: 700; }
+    .card-title { font-size: clamp(1rem, 1.38vw, 1.48rem); font-weight: 700; letter-spacing: -0.015em; }
     .chip {
-      font-family: var(--font-mono); font-size: clamp(0.72rem, 0.88vw, 0.92rem); font-weight: 700;
-      padding: 0.55vh 1vw; border-radius: 999px;
+      font-family: var(--font-mono); font-size: clamp(0.68rem, 0.82vw, 0.88rem); font-weight: 700;
+      padding: 0.45vh 0.85vw; border-radius: 999px;
       background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35);
+      white-space: nowrap;
     }
-    .chip.green { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.4); }
-    .chip.amber { background: rgba(251, 191, 36, 0.15); color: #fde68a; border-color: rgba(251, 191, 36, 0.4); }
+    .chip.green { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.42); }
+    .chip.amber { background: rgba(251, 191, 36, 0.15); color: #fde68a; border-color: rgba(251, 191, 36, 0.42); }
+    .chip.rose { background: rgba(251, 113, 133, 0.16); color: #fda4af; border-color: rgba(251, 113, 133, 0.45); }
 
     /* ============================================================
-       MODE 1: SALA (65" Living Room Centerpiece)
+       MODE 1: SALA — Left Big Multimodal Gemma Stage + Right 5-Slide Carousel
        ============================================================ */
-    #view-sala {
-      grid-template-columns: 1.18fr 0.82fr;
-      gap: 2vw;
-    }
+    #view-sala { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 1.6vw; }
 
-    /* Left: Gemma Voice & AI Spotlight Stage */
+    /* LEFT: BIG MULTIMODAL GEMMA STAGE (Answers, HD Photos, SVG Charts, Reportagens) */
     .ai-stage {
       justify-content: space-between;
-      background: linear-gradient(155deg, rgba(14, 27, 44, 0.72) 0%, rgba(9, 16, 28, 0.64) 100%);
-      border-color: rgba(125, 211, 252, 0.18);
+      background: linear-gradient(155deg, rgba(14, 27, 44, 0.76) 0%, rgba(8, 15, 26, 0.68) 100%);
+      border-color: rgba(125, 211, 252, 0.2);
     }
-    .ai-hero-row {
-      display: flex; align-items: center; gap: 2vw; flex: 1; min-height: 0;
-    }
-
-    /* Living Voice Orb */
+    .ai-top-row { display: flex; align-items: center; gap: 1.5vw; flex-shrink: 0; }
     .orb-wrap {
-      position: relative; width: clamp(118px, 11vw, 178px); height: clamp(118px, 11vw, 178px);
+      position: relative; width: clamp(82px, 7.6vw, 126px); height: clamp(82px, 7.6vw, 126px);
       flex-shrink: 0; display: grid; place-items: center; cursor: pointer;
     }
-    .orb-ring {
-      position: absolute; inset: 0; border-radius: 50%;
-      border: 1.5px solid rgba(56, 189, 248, 0.28);
-      animation: orbit 9s linear infinite;
-    }
-    .orb-ring::before {
-      content: ""; position: absolute; top: -4px; left: 50%; width: 8px; height: 8px;
-      border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan);
-    }
+    .orb-ring { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(56, 189, 248, 0.3); animation: orbit 9s linear infinite; }
+    .orb-ring::before { content: ""; position: absolute; top: -3px; left: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
     .orb-core {
       width: 72%; height: 72%; border-radius: 50%;
       background:
-        radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.65), transparent 40%),
-        radial-gradient(circle at 65% 70%, rgba(52, 211, 153, 0.85), rgba(14, 165, 233, 0.75) 55%, rgba(15, 23, 42, 0.95) 100%);
-      box-shadow: 0 0 46px rgba(56, 189, 248, 0.45), inset 0 0 24px rgba(255, 255, 255, 0.2);
-      transition: transform 300ms var(--ease), box-shadow 300ms var(--ease), background 300ms var(--ease);
-      display: flex; align-items: center; justify-content: center; font-size: clamp(1.6rem, 2.5vw, 2.6rem);
-    }
-    .orb-wrap.listening .orb-core {
-      transform: scale(1.08);
-      box-shadow: 0 0 65px rgba(52, 211, 153, 0.7), 0 0 120px rgba(56, 189, 248, 0.35);
-      animation: pulseOrb 1.3s ease-in-out infinite;
+        radial-gradient(circle at 34% 30%, rgba(255,255,255,0.65), transparent 40%),
+        radial-gradient(circle at 65% 70%, rgba(52,211,153,0.88), rgba(14,165,233,0.78) 55%, #0f172a 100%);
+      box-shadow: 0 0 38px rgba(56, 189, 248, 0.45);
+      display: flex; align-items: center; justify-content: center; font-size: clamp(1.2rem, 1.9vw, 2rem);
     }
     .orb-wrap.thinking .orb-core {
-      background:
-        radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.65), transparent 40%),
-        radial-gradient(circle at 65% 70%, rgba(251, 191, 36, 0.9), rgba(167, 139, 250, 0.8) 55%, #0f172a 100%);
-      box-shadow: 0 0 65px rgba(251, 191, 36, 0.55);
-      animation: pulseOrb 0.9s ease-in-out infinite;
+      background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.65), transparent 40%), radial-gradient(circle at 65% 70%, #fbbf24, #a78bfa 55%, #0f172a 100%);
+      box-shadow: 0 0 55px rgba(251, 191, 36, 0.6); animation: pulseOrb 0.9s ease-in-out infinite;
     }
+    .orb-wrap.listening .orb-core { box-shadow: 0 0 60px rgba(52, 211, 153, 0.72); animation: pulseOrb 1.2s ease-in-out infinite; }
     @keyframes orbit { to { transform: rotate(360deg); } }
-    @keyframes pulseOrb { 0%, 100% { transform: scale(1.02); } 50% { transform: scale(1.11); } }
+    @keyframes pulseOrb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 
-    .ai-dialog { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1vh; }
-    .ai-source-row {
-      display: flex; align-items: center; gap: 0.7vw; flex-wrap: wrap;
-      font-family: var(--font-mono); font-size: clamp(0.75rem, 0.92vw, 0.96rem); color: var(--cyan);
-    }
-    .ai-question {
-      font-size: clamp(1.05rem, 1.45vw, 1.52rem); color: var(--muted); font-weight: 500;
-      line-height: 1.3;
-    }
+    .ai-dialog { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.55vh; }
+    .ai-source-row { font-family: var(--font-mono); font-size: clamp(0.68rem, 0.84vw, 0.9rem); color: var(--cyan); }
+    .ai-question { font-size: clamp(0.92rem, 1.25vw, 1.38rem); color: var(--muted); font-weight: 500; line-height: 1.25; }
     .ai-answer {
-      font-size: clamp(1.35rem, 2.05vw, 2.25rem); font-weight: 600; color: #ffffff;
+      font-size: clamp(1.12rem, 1.68vw, 1.92rem); font-weight: 600; color: #fff;
       line-height: 1.28; letter-spacing: -0.015em;
       display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
     }
 
-    /* Quick voice suggestions */
-    .voice-prompts {
-      display: flex; flex-wrap: wrap; gap: 0.7vw; margin-top: 1.4vh;
+    /* Rich Multimodal Visual Canvas inside the Big Hero Frame */
+    .ai-canvas-area {
+      flex: 1; min-height: 0; margin: 1.2vh 0 0.8vh;
+      background: rgba(4, 9, 18, 0.54); border: 1px solid rgba(125, 211, 252, 0.2);
+      border-radius: 20px; padding: 1.4vh 1.4vw;
+      display: flex; align-items: center; gap: 1.4vw; overflow: hidden;
     }
+    .vis-photo {
+      height: 100%; max-height: 24vh; aspect-ratio: 4/3; object-fit: cover;
+      border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); flex-shrink: 0;
+    }
+    .vis-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.6vh; height: 100%; justify-content: center; }
+    .vis-title { font-size: clamp(1rem, 1.35vw, 1.48rem); font-weight: 700; color: #e0f2fe; }
+    .vis-text {
+      font-size: clamp(0.84rem, 1.06vw, 1.14rem); color: #cbd5e1; line-height: 1.45;
+      display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .vis-chart-wrap { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 1vh; }
+    .vis-chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1vw; flex-shrink: 0; }
+    .vis-chart-val { font-size: clamp(1.6rem, 2.6vw, 2.9rem); font-weight: 800; line-height: 1; }
+    .vis-chart-svg { width: 100%; flex: 1; min-height: 96px; height: 100%; }
+
+    .voice-prompts { display: flex; flex-wrap: wrap; gap: 0.55vw; flex-shrink: 0; }
     .v-pill {
-      font: inherit; font-size: clamp(0.8rem, 0.98vw, 1.02rem); font-weight: 600;
-      color: #dbeafe; background: rgba(255, 255, 255, 0.05);
+      font: inherit; font-size: clamp(0.74rem, 0.9vw, 0.96rem); font-weight: 600;
+      color: #dbeafe; background: rgba(255, 255, 255, 0.055);
       border: 1px solid var(--border); border-radius: 999px;
-      padding: 0.85vh 1.2vw; cursor: pointer;
-      transition: all 180ms var(--ease);
+      padding: 0.65vh 1vw; cursor: pointer; transition: all 180ms var(--ease);
     }
-    .v-pill:hover, .v-pill:focus {
-      outline: none; background: rgba(56, 189, 248, 0.2);
-      border-color: var(--cyan); transform: translateY(-2px);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
-    }
-
-    .history-strip {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.9vw;
-      margin-top: 1.4vh; padding-top: 1.4vh; border-top: 1px solid var(--border);
-    }
-    .hist-item {
-      background: rgba(4, 8, 15, 0.45); border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 14px; padding: 1vh 1vw; min-width: 0;
-    }
-    .hist-q { font-size: clamp(0.74rem, 0.88vw, 0.92rem); color: var(--cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .hist-a { font-size: clamp(0.8rem, 0.96vw, 1rem); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
-
-    /* Right column: K2 Plus + Weather Forecast + House/LAN (guaranteed fit at 720p & 540p!) */
-    .right-stack { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.4vh; min-height: 0; }
-    .house-card { min-height: 0; justify-content: space-between; gap: 1vh; }
-    @media (max-height: 760px) {
-      .history-strip { display: none; }
-      .house-split { display: none; }
-      .voice-prompts { gap: 0.5vw; margin-top: 0.8vh; }
-      .v-pill { padding: 0.55vh 0.9vw; font-size: 0.78rem; }
-      .orb-wrap { width: 96px; height: 96px; }
-      .ring-box { width: 88px; height: 88px; }
-    }
-
-    /* K2 Plus Precision Instrument */
-    .k2-row { display: flex; align-items: center; gap: 1.6vw; }
-    .ring-box {
-      position: relative; width: clamp(104px, 9.5vw, 148px); height: clamp(104px, 9.5vw, 148px); flex-shrink: 0;
-    }
-    .ring-box svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    .ring-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .ring-num { font-size: clamp(1.5rem, 2.2vw, 2.3rem); font-weight: 800; line-height: 1; }
-    .ring-lbl { font-size: clamp(0.68rem, 0.8vw, 0.84rem); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px; }
-
-    .k2-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1vh; }
-    .k2-name { font-size: clamp(0.95rem, 1.25vw, 1.32rem); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .k2-sub { font-size: clamp(0.8rem, 0.96vw, 1rem); color: var(--cyan); }
-    .thermals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7vw; }
-    .therm {
-      background: rgba(4, 8, 15, 0.5); border: 1px solid var(--border);
-      border-radius: 14px; padding: 0.9vh 0.8vw;
-    }
-    .therm small { display: block; font-size: clamp(0.68rem, 0.8vw, 0.84rem); color: var(--subtle); text-transform: uppercase; letter-spacing: 0.06em; }
-    .therm strong { display: block; font-family: var(--font-mono); font-size: clamp(1.05rem, 1.42vw, 1.52rem); margin-top: 2px; }
-    .therm-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.08); margin-top: 6px; overflow: hidden; }
-    .therm-fill { height: 100%; border-radius: 99px; transition: width 600ms var(--ease); }
-
-    /* Bottom-Right Card: Hourly Weather + House + LAN */
-    .house-card { flex: 1; justify-content: space-between; gap: 1.4vh; }
-    .hourly-row {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6vw;
-    }
-    .h-slot {
-      background: rgba(4, 8, 15, 0.45); border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 14px; padding: 0.9vh 0.5vw; text-align: center;
-    }
-    .h-time { font-family: var(--font-mono); font-size: clamp(0.7rem, 0.82vw, 0.86rem); color: var(--muted); }
-    .h-temp { font-size: clamp(0.95rem, 1.25vw, 1.32rem); font-weight: 700; margin: 4px 0 2px; }
-    .h-rain { font-family: var(--font-mono); font-size: clamp(0.68rem, 0.78vw, 0.82rem); color: var(--cyan); }
-
-    .house-split {
-      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 1vw; flex: 1; min-height: 0;
-    }
-    .sub-panel {
-      background: rgba(4, 8, 15, 0.44); border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 16px; padding: 1.2vh 1vw; overflow: hidden;
-    }
-    .sub-panel h4 {
-      margin: 0 0 0.7vh; font-family: var(--font-mono); font-size: clamp(0.7rem, 0.82vw, 0.86rem);
-      color: var(--cyan); text-transform: uppercase; letter-spacing: 0.08em;
-    }
-    .mini-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.55vh; }
-    .mini-list li {
-      font-size: clamp(0.8rem, 0.96vw, 1rem); color: #dce7f3;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .lan-row { display: flex; align-items: center; justify-content: space-between; font-size: clamp(0.78rem, 0.92vw, 0.96rem); }
-    .led-sm { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
-    .led-sm.on { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
-    .led-sm.off { background: #475569; }
+    .v-pill:hover, .v-pill:focus { outline: none; background: rgba(56,189,248,0.22); border-color: var(--cyan); }
 
     /* ============================================================
-       MODE 2: GALERIA (Museum-Grade 65" Ambient Art Mode)
+       RIGHT PANEL: 5-SLIDE LIVING ROOM CAROUSEL
+       (Impressora + Câmera | Computador | Notícias | Cotações | Crypto)
        ============================================================ */
-    #view-galeria {
-      grid-template-columns: 1fr; align-items: end;
+    .carousel-card { position: relative; justify-content: space-between; gap: 1vh; }
+    .car-tabs { display: flex; gap: 0.45vw; flex-wrap: nowrap; overflow: hidden; flex-shrink: 0; }
+    .car-tab {
+      flex: 1; font: inherit; font-size: clamp(0.68rem, 0.84vw, 0.9rem); font-weight: 700;
+      padding: 0.7vh 0.5vw; border-radius: 12px; cursor: pointer; text-align: center;
+      background: rgba(255,255,255,0.04); color: var(--muted); border: 1px solid transparent;
+      transition: all 200ms var(--ease); white-space: nowrap;
     }
-    body.mode-galeria .topbar { opacity: 0; pointer-events: none; height: 0; overflow: hidden; margin: 0; }
-    body.mode-galeria .tv-shell { gap: 0; }
-    .galeria-stage {
-      display: flex; align-items: flex-end; justify-content: space-between;
-      padding: 0 1vw 4vh; height: 100%;
+    .car-tab.active {
+      background: rgba(56, 189, 248, 0.18); color: #fff; border-color: rgba(56, 189, 248, 0.45);
     }
-    .gal-clock {
-      font-size: clamp(6rem, 11.5vw, 13rem); font-weight: 200; letter-spacing: -0.055em;
-      line-height: 0.9; color: rgba(255, 255, 255, 0.92);
-      text-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-    }
-    .gal-date {
-      font-family: var(--font-serif); font-style: italic;
-      font-size: clamp(1.6rem, 2.6vw, 2.9rem); color: rgba(219, 234, 254, 0.85);
-      margin-top: 1.2vh; text-transform: capitalize;
-    }
-    .gal-whisper {
-      text-align: right; display: flex; flex-direction: column; gap: 0.8vh; align-items: flex-end;
-    }
-    .gal-temp { font-size: clamp(2.6rem, 4.4vw, 4.8rem); font-weight: 300; line-height: 1; }
-    .gal-meta { font-size: clamp(1rem, 1.35vw, 1.45rem); color: var(--muted); }
+    .car-progress { height: 3px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; flex-shrink: 0; }
+    .car-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--emerald)); transition: width 250ms linear; }
 
-    /* Floating Spotlight Toast over Galeria/Cinema when LIVE Voice/Alexa speaks (never overlaps topbar!) */
+    .car-stage { flex: 1; min-height: 0; position: relative; }
+    .car-slide { position: absolute; inset: 0; display: none; flex-direction: column; gap: 1.2vh; min-height: 0; animation: fadeUp 300ms var(--ease); }
+    .car-slide.active { display: flex; }
+
+    /* Slide 1: Live K2 Plus Camera + Thermal Telemetry */
+    .cam-frame {
+      position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden;
+      background: #060b14; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .cam-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-live-badge {
+      position: absolute; top: 10px; left: 12px; display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(5, 10, 18, 0.78); border: 1px solid rgba(251, 113, 133, 0.55);
+      padding: 4px 10px; border-radius: 999px; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; color: #fecdd3;
+    }
+    .cam-dot { width: 7px; height: 7px; border-radius: 50%; background: #f43f5e; box-shadow: 0 0 10px #f43f5e; animation: breathe 1.4s infinite; }
+    .cam-overlay-bar {
+      position: absolute; bottom: 0; left: 0; right: 0; padding: 1vh 1.2vw;
+      background: linear-gradient(180deg, transparent 0%, rgba(4,7,13,0.92) 75%);
+      display: flex; align-items: center; justify-content: space-between; gap: 1vw;
+    }
+    .thermals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65vw; flex-shrink: 0; }
+    .therm {
+      background: rgba(4, 8, 15, 0.55); border: 1px solid var(--border);
+      border-radius: 14px; padding: 0.85vh 0.7vw;
+    }
+    .therm small { display: block; font-size: clamp(0.64rem, 0.74vw, 0.8rem); color: var(--subtle); text-transform: uppercase; letter-spacing: 0.06em; }
+    .therm strong { display: block; font-family: var(--font-mono); font-size: clamp(0.95rem, 1.32vw, 1.42rem); margin-top: 2px; }
+
+    /* Slide 2: Computador & KickPi K2B */
+    .comp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; flex: 1; min-height: 0; }
+    .comp-box {
+      background: rgba(4, 8, 15, 0.52); border: 1px solid var(--border);
+      border-radius: 18px; padding: 2vh 1.4vw; display: flex; flex-direction: column; justify-content: center; gap: 1.6vh;
+    }
+    .kv-row { display: flex; justify-content: space-between; font-size: clamp(0.82rem, 1.02vw, 1.08rem); padding: 0.9vh 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .kv-row:last-child { border-bottom: 0; }
+    .hourly-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.55vw; flex-shrink: 0; }
+    .h-slot { background: rgba(4, 8, 15, 0.5); border: 1px solid var(--border); border-radius: 12px; padding: 0.85vh 0.4vw; text-align: center; }
+    .h-time { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+    .h-temp { font-size: clamp(0.9rem, 1.15vw, 1.22rem); font-weight: 700; margin: 2px 0; }
+    .h-rain { font-family: var(--font-mono); font-size: 0.7rem; color: var(--cyan); }
+
+    /* Slide 3: Notícias (clickable to open full Reportagem in the big left Hero Frame!) */
+    .news-list { display: flex; flex-direction: column; gap: 1vh; flex: 1; min-height: 0; }
+    .news-item {
+      flex: 1; display: flex; flex-direction: column; justify-content: center;
+      background: rgba(4, 8, 15, 0.52); border: 1px solid var(--border);
+      border-radius: 16px; padding: 1.1vh 1.3vw; cursor: pointer; text-align: left; color: var(--fg);
+      font: inherit; transition: border-color 180ms var(--ease), background 180ms var(--ease);
+    }
+    .news-item:hover, .news-item:focus { outline: none; border-color: var(--cyan); background: rgba(56,189,248,0.14); }
+    .news-item-src { font-family: var(--font-mono); font-size: 0.72rem; color: var(--amber); font-weight: 700; text-transform: uppercase; }
+    .news-item-title { font-size: clamp(0.86rem, 1.08vw, 1.16rem); font-weight: 600; margin-top: 3px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Slide 4 & 5: Cotações & Crypto with Live Glowing SVG Charts */
+    .mkt-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8vw; flex-shrink: 0; }
+    .mkt-tile {
+      background: rgba(4, 8, 15, 0.55); border: 1px solid var(--border);
+      border-radius: 16px; padding: 1.2vh 1vw;
+    }
+    .mkt-code { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 700; }
+    .mkt-price { font-family: var(--font-mono); font-size: clamp(1.15rem, 1.65vw, 1.85rem); font-weight: 800; margin-top: 4px; }
+    .mkt-pct { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; margin-top: 3px; }
+    .up { color: var(--emerald); }
+    .down { color: var(--rose); }
+    .chart-box {
+      flex: 1; min-height: 0; background: rgba(4, 8, 15, 0.5); border: 1px solid var(--border);
+      border-radius: 18px; padding: 1.4vh 1.3vw; display: flex; flex-direction: column; gap: 1.2vh;
+    }
+    .crypto-list { display: flex; flex-direction: column; gap: 1vh; flex: 1; min-height: 0; justify-content: center; }
+    .crypto-row {
+      display: grid; grid-template-columns: 1.05fr 1fr 1.15fr; align-items: center; gap: 1vw;
+      background: rgba(4, 8, 15, 0.55); border: 1px solid var(--border);
+      border-radius: 18px; padding: 1.2vh 1.2vw; flex: 1; min-height: 0;
+    }
+
+    /* MODE 2: GALERIA */
+    #view-galeria { grid-template-columns: 1fr; align-items: end; }
+    body.mode-galeria .topbar { opacity: 0; pointer-events: none; height: 0; overflow: hidden; margin: 0; }
+    .galeria-stage { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 1vw 4vh; height: 100%; }
+    .gal-clock { font-size: clamp(5.5rem, 11vw, 12.5rem); font-weight: 200; letter-spacing: -0.055em; line-height: 0.9; font-variant-numeric: tabular-nums; }
+    .gal-date { font-family: var(--font-serif); font-style: italic; font-size: clamp(1.5rem, 2.5vw, 2.8rem); color: rgba(219,234,254,0.85); margin-top: 1vh; text-transform: capitalize; }
+    .gal-whisper { text-align: right; display: flex; flex-direction: column; gap: 0.6vh; align-items: flex-end; }
+    .gal-temp { font-size: clamp(2.4rem, 4.2vw, 4.6rem); font-weight: 300; line-height: 1; }
+    .gal-meta { font-size: clamp(0.95rem, 1.3vw, 1.4rem); color: var(--muted); }
+
     .galeria-toast {
-      position: fixed; bottom: 11.5vh; left: 50%; transform: translateX(-50%) translateY(20px);
+      position: fixed; bottom: 11vh; left: 50%; transform: translateX(-50%) translateY(20px);
       width: min(1040px, 84vw); z-index: 30; opacity: 0; pointer-events: none;
-      background: rgba(8, 15, 26, 0.9); border: 1.5px solid rgba(56, 189, 248, 0.55);
-      border-radius: 26px; padding: 2.2vh 2.4vw; backdrop-filter: blur(28px);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+      background: rgba(8, 15, 26, 0.92); border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 26px; padding: 2vh 2.2vw; backdrop-filter: blur(28px);
       transition: opacity 320ms var(--ease), transform 320ms var(--ease);
     }
     .galeria-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ============================================================
-       MODE 3: OFICINA 3D (Full-Screen Creality K2 Plus Cockpit)
-       ============================================================ */
-    #view-oficina { grid-template-columns: 1fr 1.15fr; gap: 2vw; }
-    .oficina-ring { width: clamp(210px, 22vw, 320px); height: clamp(210px, 22vw, 320px); margin: auto; }
-    .oficina-therms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2vw; margin-top: 2vh; }
-    .oficina-therms .therm { padding: 2vh 1.4vw; }
-    .oficina-therms .therm strong { font-size: clamp(1.8rem, 2.9vw, 3.1rem); }
-
-    /* ============================================================
-       MODE 4: CINEMA (Living Room Streaming & Media Launcher)
-       ============================================================ */
+    /* MODE 3: CINEMA */
     #view-cinema { grid-template-columns: 1fr; }
-    .apps-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw;
-      flex: 1; align-content: center;
-    }
+    .apps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vw; flex: 1; align-content: center; }
     .app-tile {
       font: inherit; color: #fff; text-align: left; cursor: pointer;
       background: var(--glass-strong); border: 1.5px solid var(--border);
-      border-radius: 24px; padding: 2.8vh 1.8vw;
-      display: flex; flex-direction: column; justify-content: space-between; min-height: 18vh;
-      transition: transform 200ms var(--ease), border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+      border-radius: 22px; padding: 2.2vh 1.6vw; display: flex; flex-direction: column; justify-content: space-between; min-height: 16vh;
+      transition: transform 180ms var(--ease), border-color 180ms var(--ease);
     }
-    .app-tile:hover, .app-tile:focus {
-      outline: none; transform: scale(1.045); border-color: var(--cyan);
-      box-shadow: 0 20px 50px rgba(56, 189, 248, 0.25), 0 0 0 4px rgba(56, 189, 248, 0.25);
-    }
-    .app-emoji { font-size: clamp(1.9rem, 3vw, 3.2rem); }
-    .app-name { font-size: clamp(1.25rem, 1.75vw, 1.85rem); font-weight: 800; margin-top: 1.4vh; }
-    .app-hint { font-size: clamp(0.8rem, 0.98vw, 1.02rem); color: var(--muted); }
+    .app-tile:hover, .app-tile:focus { outline: none; transform: scale(1.04); border-color: var(--cyan); }
+    .app-emoji { font-size: clamp(1.7rem, 2.8vw, 3rem); }
+    .app-name { font-size: clamp(1.1rem, 1.6vw, 1.75rem); font-weight: 800; margin-top: 1vh; }
+    .app-hint { font-size: clamp(0.75rem, 0.95vw, 1rem); color: var(--muted); }
 
-    /* BOTTOM FLOATING DOCK + NEWS WHISPER */
-    .dock-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 1.5vw;
-      flex-shrink: 0;
-    }
+    /* BOTTOM DOCK */
+    .dock-bar { display: flex; align-items: center; justify-content: space-between; gap: 1.2vw; flex-shrink: 0; }
     .dock-pills {
-      display: flex; align-items: center; gap: 0.65vw;
-      padding: 0.65vh 0.7vw; border-radius: 999px;
-      background: rgba(8, 14, 24, 0.72); border: 1px solid var(--border);
-      backdrop-filter: blur(22px);
+      display: flex; align-items: center; gap: 0.5vw; padding: 0.55vh 0.6vw; border-radius: 999px;
+      background: rgba(8, 14, 24, 0.76); border: 1px solid var(--border); backdrop-filter: blur(20px);
     }
     .dock-btn {
-      font: inherit; font-size: clamp(0.82rem, 1vw, 1.04rem); font-weight: 700;
+      font: inherit; font-size: clamp(0.76rem, 0.94vw, 1rem); font-weight: 700;
       color: var(--muted); background: transparent; border: 1.5px solid transparent;
-      padding: 0.9vh 1.25vw; border-radius: 999px; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 0.45vw;
-      transition: all 180ms var(--ease); white-space: nowrap;
+      padding: 0.75vh 1.05vw; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      transition: all 180ms var(--ease);
     }
-    .dock-btn.active {
-      background: rgba(56, 189, 248, 0.18); color: #ffffff;
-      border-color: rgba(56, 189, 248, 0.45);
-    }
-    .dock-btn.mic-cta {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(56, 189, 248, 0.24));
-      color: #ecfdf5; border-color: rgba(52, 211, 153, 0.5);
-    }
-    .dock-btn.mic-cta.listening {
-      background: linear-gradient(135deg, #10b981, #0ea5e9); color: #041016;
-      box-shadow: 0 0 28px rgba(52, 211, 153, 0.5);
-    }
-    .dock-btn:hover, .dock-btn:focus {
-      outline: none; color: #fff; border-color: var(--cyan);
-      transform: translateY(-1px); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
-    }
+    .dock-btn.active { background: rgba(56,189,248,0.18); color: #fff; border-color: rgba(56,189,248,0.45); }
+    .dock-btn.mic-cta { background: linear-gradient(135deg, rgba(16,185,129,0.26), rgba(56,189,248,0.24)); color: #ecfdf5; border-color: rgba(52,211,153,0.5); }
+    .dock-btn.mic-cta.listening { background: linear-gradient(135deg, #10b981, #0ea5e9); color: #041016; }
+    .dock-btn:hover, .dock-btn:focus { outline: none; color: #fff; border-color: var(--cyan); }
 
     .news-whisper {
       flex: 1; min-width: 0; max-width: 44vw; text-align: right;
-      display: flex; align-items: center; justify-content: flex-end; gap: 0.8vw;
-      font-size: clamp(0.8rem, 0.96vw, 1.02rem); color: var(--muted);
+      display: flex; align-items: center; justify-content: flex-end; gap: 0.7vw;
+      font-size: clamp(0.76rem, 0.92vw, 0.98rem); color: var(--muted);
     }
     .news-tag {
-      font-family: var(--font-mono); font-size: 0.78em; font-weight: 700;
-      color: var(--amber); background: rgba(251, 191, 36, 0.14);
-      border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 6px; padding: 3px 8px;
-      flex-shrink: 0;
+      font-family: var(--font-mono); font-size: 0.76em; font-weight: 700;
+      color: var(--amber); background: rgba(251,191,36,0.14);
+      border: 1px solid rgba(251,191,36,0.35); border-radius: 6px; padding: 3px 8px; flex-shrink: 0;
     }
-    .news-text {
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      transition: opacity 400ms var(--ease);
-    }
+    .news-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity 350ms var(--ease); }
 
     @media (max-width: 700px) and (orientation: portrait) {
-      #view-sala, #view-oficina { grid-template-columns: 1fr; }
+      #view-sala { grid-template-columns: 1fr; }
       .apps-grid { grid-template-columns: repeat(2, 1fr); }
       .news-whisper { display: none; }
     }
     @media (max-width: 1080px) {
-      .tv-shell { padding: 2vh 2.4vw 1.6vh; gap: 1.2vh; }
-      .clock { font-size: 2.3rem; }
-      .greeting { font-size: 1.05rem; }
-      .date-str { font-size: 0.76rem; }
-      .weather-chip { padding: 0.7vh 1vw; gap: 0.7vw; }
-      .w-temp { font-size: 1.15rem; }
-      .w-meta { font-size: 0.68rem; }
-      .status-pill { padding: 0.7vh 1vw; font-size: 0.72rem; }
-      .card { padding: 1.4vh 1.4vw; border-radius: 18px; }
-      .card-title { font-size: 0.95rem; }
-      .ai-answer { font-size: 1.1rem; }
-      .ai-question { font-size: 0.86rem; }
-      .dock-btn { padding: 0.6vh 0.9vw; font-size: 0.74rem; }
-      .cinema-banner { padding: 0.7vh 1.6vw; }
-      .banner-txt { font-size: 1.35rem; }
+      .tv-shell { padding: 1.5vh 2vw 1.2vh; gap: 0.9vh; }
+      .clock { font-size: 2.15rem; }
+      .card { padding: 1.2vh 1.2vw; border-radius: 18px; }
+      .orb-wrap { width: 64px; height: 64px; }
+      .ai-answer { font-size: 1.02rem; -webkit-line-clamp: 3; }
+      .ai-canvas-area { padding: 1vh 1.1vw; margin: 0.8vh 0 0.6vh; }
+      .vis-text { font-size: 0.76rem; -webkit-line-clamp: 3; }
+      .voice-prompts { flex-wrap: nowrap; overflow: hidden; }
+      .v-pill { font-size: 0.66rem; padding: 0.45vh 0.75vw; white-space: nowrap; }
+      .dock-btn { padding: 0.5vh 0.75vw; font-size: 0.7rem; }
+      .car-tab { font-size: 0.64rem; padding: 0.5vh 0.3vw; }
     }
   </style>
 </head>
@@ -502,15 +383,14 @@
   <canvas id="ambient-canvas"></canvas>
   <div class="vignette"></div>
 
-  <!-- Floating Spotlight Toast (visible over Galeria or Cinema when Voice/Alexa speaks) -->
   <div class="galeria-toast" id="galeria-toast">
-    <div class="ai-source-row" id="toast-source">🎙️ TINY-WARPGRID · GEMMA LOCAL</div>
-    <div class="ai-question" id="toast-q" style="margin-top:0.5vh;"></div>
-    <div class="ai-answer" id="toast-a" style="margin-top:0.6vh;"></div>
+    <div class="ai-source-row" id="toast-source">✦ GEMMA LOCAL</div>
+    <div class="ai-question" id="toast-q" style="margin-top:0.4vh;"></div>
+    <div class="ai-answer" id="toast-a" style="margin-top:0.5vh;"></div>
   </div>
 
   <div class="tv-shell">
-    <!-- Optional Cinema Message Banner (?banner=...) -->
+    <!-- Optional Romantic / Custom Banner (?banner=...) -->
     <div class="cinema-banner" id="love-banner">
       <span class="banner-heart">❤️</span>
       <span class="banner-txt" id="love-banner-txt"></span>
@@ -520,16 +400,16 @@
     <!-- TOP BAR -->
     <header class="topbar">
       <div class="time-block">
-        <div class="clock" id="clock">22:15<span class="clock-sec" id="clock-sec">00</span></div>
-        <div class="date-stack">
+        <div class="clock" id="clock">20:00<span class="clock-sec" id="clock-sec">00</span></div>
+        <div>
           <div class="greeting" id="greeting">Boa noite</div>
-          <div class="date-str" id="date-str">Carregando data...</div>
+          <div class="date-str" id="date-str">Carregando...</div>
         </div>
       </div>
 
       <div class="top-right">
         <div class="weather-chip">
-          <svg class="w-icon" id="w-icon" viewBox="0 0 48 48" fill="none">
+          <svg style="width:clamp(28px,2.5vw,42px);height:clamp(28px,2.5vw,42px);" viewBox="0 0 48 48" fill="none">
             <circle cx="24" cy="24" r="10" fill="#fbbf24" opacity="0.9"/>
             <path d="M14 34h21a7 7 0 0 0 1-13.9A10 10 0 0 0 16.5 18 7.5 7.5 0 0 0 14 34Z" fill="#e2e8f0" opacity="0.92"/>
           </svg>
@@ -539,205 +419,173 @@
           </div>
         </div>
 
-        <div class="status-pill" id="voice-pill">
-          <span class="pulse-dot cyan" id="voice-dot"></span>
-          <span id="voice-pill-txt">Diga "TV..."</span>
-        </div>
-
         <div class="status-pill">
           <span class="pulse-dot"></span>
-          <span class="mono" id="brain-pill">Gemma-4-E2B · --°C</span>
+          <span class="mono" id="brain-pill">GEMMA-4 · --°C</span>
         </div>
       </div>
     </header>
 
     <!-- MAIN VIEWS -->
     <main class="views-wrap">
-      <!-- VIEW 1: SALA (Default 65" Living Room Centerpiece) -->
+      <!-- VIEW 1: SALA (Big Gemma Multimodal Frame + 5-Slide Ambient Carousel) -->
       <section class="view active" id="view-sala">
-        <!-- LEFT HERO: AI VOICE & GEMMA LIVE SPOTLIGHT -->
+        <!-- LEFT BIG HERO FRAME: GEMMA LIVE RESPONSES, PHOTOS, CHARTS & REPORTAGENS -->
         <article class="card ai-stage">
           <div class="card-head">
             <div>
-              <div class="card-kicker">TINY-WARPGRID · IA LOCAL DA SALA</div>
-              <div class="card-title">Gemma &amp; Controle por Voz em Tempo Real</div>
+              <div class="card-kicker">TINY-WARPGRID · QUADRO AO VIVO DO GEMMA</div>
+              <div class="card-title">Respostas, Figuras, Gráficos &amp; Reportagens</div>
             </div>
-            <span class="chip green" id="ai-state-chip">● AO VIVO · PRONTO</span>
+            <span class="chip green" id="ai-state-chip">● AO VIVO</span>
           </div>
 
-          <div class="ai-hero-row">
-            <div class="orb-wrap" id="voice-orb" onclick="toggleVoiceWake()" title="Clique ou aperte Espaço para falar com a TV">
+          <div class="ai-top-row">
+            <div class="orb-wrap" id="voice-orb" onclick="toggleVoiceWake()">
               <div class="orb-ring"></div>
-              <div class="orb-core" id="orb-core">✦</div>
+              <div class="orb-core">✦</div>
             </div>
             <div class="ai-dialog">
               <div class="ai-source-row" id="ai-source">✦ GEMMA-4-E2B · 100% LOCAL NO KICKPI K2B</div>
-              <div class="ai-question" id="ai-question">Experimente dizer "TV, como está a minha impressora?" ou "Alexa, abre Gemma"</div>
-              <div class="ai-answer" id="ai-answer">Sua sala está conectada. Pergunte sobre o clima, notícias, impressora K2 Plus ou peça vídeos no YouTube.</div>
+              <div class="ai-question" id="ai-question">Fale com a Alexa ("Alexa, abre o gema") ou clique nos atalhos abaixo</div>
+              <div class="ai-answer" id="ai-answer">Pergunte sobre cotações, cripto, notícias, ciência ou sua Creality K2 Plus — tudo aparece aqui com fotos, gráficos e reportagens.</div>
             </div>
           </div>
 
-          <div>
-            <div class="voice-prompts">
-              <button class="v-pill" onclick="askTV('TV, como esta a minha impressora?')">🖨️ "TV, como está a impressora?"</button>
-              <button class="v-pill" onclick="askTV('TV, qual o clima hoje?')">🌦️ "TV, qual o clima?"</button>
-              <button class="v-pill" onclick="askTV('TV, quem esta na rede?')">📡 "TV, status da rede"</button>
-              <button class="v-pill" onclick="triggerScene('lofi_youtube')">🎵 Lo-Fi Jazz no YouTube</button>
-              <button class="v-pill" onclick="triggerScene('bom_dia')">☀️ Briefing Bom Dia</button>
+          <!-- DYNAMIC MULTIMODAL VISUAL CANVAS (Photo / Live SVG Chart / Magazine Reportagem) -->
+          <div class="ai-canvas-area" id="ai-canvas-area">
+            <div class="vis-body">
+              <div class="vis-title">✨ Quadro Inteligente Sincronizado com Alexa &amp; Celular</div>
+              <div class="vis-text">Peça "Qual a cotação do dólar?", "Como está o Bitcoin?", "Explica o que é a Nebulosa de Órion" ou clique em qualquer manchete no carrossel de Notícias para abrir a reportagem completa aqui.</div>
+            </div>
+          </div>
+
+          <div class="voice-prompts">
+            <button class="v-pill" onclick="askTV('Qual a cotacao do dolar hoje?')">💱 Dólar + Gráfico</button>
+            <button class="v-pill" onclick="askTV('Como esta o Bitcoin hoje?')">₿ Bitcoin + Gráfico</button>
+            <button class="v-pill" onclick="askTV('Como esta a impressora k2 plus?')">🖨️ K2 Plus</button>
+            <button class="v-pill" onclick="askTV('Explica o que e a Nebulosa de Orion')">🔭 Foto + Explicação</button>
+          </div>
+        </article>
+
+        <!-- RIGHT PANEL: 5-SLIDE LIVING ROOM CAROUSEL -->
+        <article class="card carousel-card">
+          <div class="car-tabs" role="tablist">
+            <button class="car-tab active" id="tab-impressora" onclick="jumpSlide(0)">🖨️ Impressora</button>
+            <button class="car-tab" id="tab-computador" onclick="jumpSlide(1)">💻 PC &amp; K2B</button>
+            <button class="car-tab" id="tab-noticias" onclick="jumpSlide(2)">📰 Notícias</button>
+            <button class="car-tab" id="tab-cotacoes" onclick="jumpSlide(3)">💱 Cotações</button>
+            <button class="car-tab" id="tab-crypto" onclick="jumpSlide(4)">₿ Crypto</button>
+          </div>
+          <div class="car-progress"><div class="car-progress-fill" id="car-bar"></div></div>
+
+          <div class="car-stage">
+            <!-- SLIDE 0: CREALITY K2 PLUS + LIVE CAMERA -->
+            <div class="car-slide active" id="slide-impressora">
+              <div class="cam-frame">
+                <img class="cam-img" id="k2-cam-img" src="/api/k2plus/snapshot" alt="Câmera ao vivo Creality K2 Plus" />
+                <div class="cam-live-badge"><span class="cam-dot"></span> CÂMERA K2 PLUS · AO VIVO</div>
+                <div class="cam-overlay-bar">
+                  <div style="min-width:0;">
+                    <div style="font-weight:700;font-size:clamp(0.84rem,1.08vw,1.18rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="k2-file">Conectando K2 Plus...</div>
+                    <div style="font-size:clamp(0.72rem,0.88vw,0.95rem);color:var(--cyan);" id="k2-eta">Telemetria ao vivo Moonraker + go2rtc</div>
+                  </div>
+                  <span class="chip green" id="k2-badge">--%</span>
+                </div>
+              </div>
+              <div class="thermals">
+                <div class="therm"><small>Progresso</small><strong id="k2-pct" style="color:var(--emerald);">0%</strong></div>
+                <div class="therm"><small>Bico</small><strong id="k2-nozzle">--°C</strong></div>
+                <div class="therm"><small>Mesa</small><strong id="k2-bed">--°C</strong></div>
+                <div class="therm"><small>Câmara</small><strong id="k2-chamber">--°C</strong></div>
+              </div>
             </div>
 
-            <div class="history-strip" id="history-strip">
-              <div class="hist-item">
-                <div class="hist-q">Sincronizado com Alexa &amp; Celular</div>
-                <div class="hist-a">Tudo o que você pergunta na Echo Dot aparece aqui na hora</div>
+            <!-- SLIDE 1: COMPUTADOR & KICKPI K2B + PREVISÃO HORÁRIA -->
+            <div class="car-slide" id="slide-computador">
+              <div class="comp-grid">
+                <div class="comp-box">
+                  <div>
+                    <div class="card-kicker">ESTAÇÃO PRINCIPAL</div>
+                    <div class="card-title" style="margin:4px 0 10px;">💻 PC / Laptop</div>
+                  </div>
+                  <div>
+                    <div class="kv-row"><span>Status</span><strong class="mono" id="pc-status">--</strong></div>
+                    <div class="kv-row"><span>LAN</span><strong class="mono" id="pc-ip">--</strong></div>
+                    <div class="kv-row"><span>Tailscale</span><strong class="mono" id="pc-ts">--</strong></div>
+                    <div class="kv-row"><span>WarpGrid Burst</span><strong class="mono" id="pc-burst">--</strong></div>
+                  </div>
+                </div>
+                <div class="comp-box">
+                  <div>
+                    <div class="card-kicker">EDGE BRAIN 5W</div>
+                    <div class="card-title" style="margin:4px 0 10px;">⚡ KickPi K2B</div>
+                  </div>
+                  <div>
+                    <div class="kv-row"><span>Energia</span><strong class="mono" id="k2b-pwr">--</strong></div>
+                    <div class="kv-row"><span>CPU / Temp</span><strong class="mono" id="k2b-cpu">--</strong></div>
+                    <div class="kv-row"><span>RAM Livre</span><strong class="mono" id="k2b-ram">--</strong></div>
+                    <div class="kv-row"><span>Modelo</span><strong class="mono" id="k2b-mod">--</strong></div>
+                  </div>
+                </div>
               </div>
-              <div class="hist-item">
-                <div class="hist-q">Controle Remoto no Celular</div>
-                <div class="hist-a" id="remote-url-hint">http://tiny-warpgrid.local:8080</div>
+              <div class="hourly-row" id="hourly-row">
+                <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+                <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+                <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+                <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+                <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
+              </div>
+            </div>
+
+            <!-- SLIDE 2: NOTÍCIAS AO VIVO (clique abre a reportagem no quadro grande!) -->
+            <div class="car-slide" id="slide-noticias">
+              <div class="news-list" id="news-slide-list">
+                <div class="news-item"><div class="news-item-src">CARREGANDO</div><div class="news-item-title">Buscando manchetes ao vivo do Brasil...</div></div>
+              </div>
+            </div>
+
+            <!-- SLIDE 3: COTAÇÕES (USD / EUR / GBP + GRÁFICO SVG 7 DIAS) -->
+            <div class="car-slide" id="slide-cotacoes">
+              <div class="mkt-cards" id="fx-cards">
+                <div class="mkt-tile"><div class="mkt-code">USD / BRL</div><div class="mkt-price">--</div><div class="mkt-pct">--</div></div>
+                <div class="mkt-tile"><div class="mkt-code">EUR / BRL</div><div class="mkt-price">--</div><div class="mkt-pct">--</div></div>
+                <div class="mkt-tile"><div class="mkt-code">GBP / BRL</div><div class="mkt-price">--</div><div class="mkt-pct">--</div></div>
+              </div>
+              <div class="chart-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="card-kicker">DÓLAR AMERICANO (USD/BRL) · ÚLTIMOS 7 DIAS</span>
+                  <span class="mono" style="font-size:0.78rem;color:var(--muted);" id="fx-range">--</span>
+                </div>
+                <svg class="vis-chart-svg" id="fx-svg" viewBox="0 0 420 120" preserveAspectRatio="none"></svg>
+              </div>
+            </div>
+
+            <!-- SLIDE 4: CRYPTO AO VIVO (BTC / ETH / SOL + SPARKLINES 24H) -->
+            <div class="car-slide" id="slide-crypto">
+              <div class="crypto-list" id="crypto-list">
+                <div class="crypto-row"><div><strong>Bitcoin</strong></div><div class="mono">--</div><div></div></div>
               </div>
             </div>
           </div>
         </article>
-
-        <!-- RIGHT STACK: K2 PLUS + FORECAST & HOUSE -->
-        <div class="right-stack">
-          <!-- Creality K2 Plus Instrument -->
-          <article class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-kicker">OFICINA 3D · MOONRAKER</div>
-                <div class="card-title">Creality K2 Plus</div>
-              </div>
-              <span class="chip" id="k2-badge">CONECTANDO</span>
-            </div>
-            <div class="k2-row">
-              <div class="ring-box">
-                <svg viewBox="0 0 120 120">
-                  <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="9" />
-                  <circle id="ring-fg" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="9"
-                          stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
-                </svg>
-                <div class="ring-mid">
-                  <div class="ring-num mono" id="k2-pct">0%</div>
-                  <div class="ring-lbl" id="k2-state-txt">STANDBY</div>
-                </div>
-              </div>
-              <div class="k2-info">
-                <div class="k2-name" id="k2-file">Pronta para imprimir</div>
-                <div class="k2-sub" id="k2-eta">Guardião K2 Plus ativo · alertas na TV</div>
-                <div class="thermals">
-                  <div class="therm">
-                    <small>Bico</small>
-                    <strong id="k2-nozzle">--°C</strong>
-                    <div class="therm-bar"><div class="therm-fill" id="bar-nozzle" style="width:12%;background:var(--cyan);"></div></div>
-                  </div>
-                  <div class="therm">
-                    <small>Mesa</small>
-                    <strong id="k2-bed">--°C</strong>
-                    <div class="therm-bar"><div class="therm-fill" id="bar-bed" style="width:20%;background:var(--emerald);"></div></div>
-                  </div>
-                  <div class="therm">
-                    <small>Câmara</small>
-                    <strong id="k2-chamber">--°C</strong>
-                    <div class="therm-bar"><div class="therm-fill" id="bar-chamber" style="width:30%;background:var(--amber);"></div></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Hourly Forecast + House & LAN Constellation -->
-          <article class="card house-card">
-            <div class="card-head" style="margin-bottom:0.8vh;">
-              <div>
-                <div class="card-kicker">PREVISÃO &amp; CASA INTELIGENTE</div>
-                <div class="card-title" id="city-title">Próximas Horas &amp; Memória</div>
-              </div>
-              <span class="chip amber" id="minmax-chip">--° / --°</span>
-            </div>
-
-            <div class="hourly-row" id="hourly-row">
-              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
-              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
-              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
-              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
-              <div class="h-slot"><div class="h-time">--:--</div><div class="h-temp">--°</div><div class="h-rain">--%</div></div>
-            </div>
-
-            <div class="house-split">
-              <div class="sub-panel">
-                <h4>⏰ Lembretes &amp; Compras</h4>
-                <ul class="mini-list" id="tv-house-list">
-                  <li style="color:var(--muted)">Sem pendências no momento</li>
-                </ul>
-              </div>
-              <div class="sub-panel">
-                <h4>📡 Constelação LAN</h4>
-                <div class="mini-list" id="tv-lan-list">
-                  <div class="lan-row"><span><span class="led-sm on"></span>KickPi K2B</span><span class="mono" style="color:var(--emerald)">ON</span></div>
-                  <div class="lan-row"><span><span class="led-sm on"></span>K2 Plus</span><span class="mono" id="lan-k2">--</span></div>
-                  <div class="lan-row"><span><span class="led-sm on"></span>Echo Dot BT</span><span class="mono" style="color:var(--cyan)">READY</span></div>
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
       </section>
 
-      <!-- VIEW 2: GALERIA (Ultra-Clean Museum Ambient Art Mode for 65" Living Room TV) -->
+      <!-- VIEW 2: GALERIA (Ultra-Clean Museum Ambient Mode) -->
       <section class="view" id="view-galeria">
         <div class="galeria-stage">
           <div>
-            <div class="gal-clock" id="gal-clock" style="font-variant-numeric:tabular-nums;">22:15</div>
-            <div class="gal-date" id="gal-date">Sábado, 19 de dezembro</div>
+            <div class="gal-clock" id="gal-clock">20:00</div>
+            <div class="gal-date" id="gal-date">Domingo</div>
           </div>
           <div class="gal-whisper">
-            <div class="gal-temp" id="gal-temp" style="font-variant-numeric:tabular-nums;">22°C</div>
-            <div class="gal-meta" id="gal-meta">São Paulo · K2 Plus Standby · Diga "TV..." ou "Alexa, abre Gemma"</div>
+            <div class="gal-temp" id="gal-temp">--°C</div>
+            <div class="gal-meta" id="gal-meta">Tiny-WarpGrid 65" · Diga "Alexa, abre o gema"</div>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 3: OFICINA 3D (Full-Screen Creality K2 Plus Telemetry) -->
-      <section class="view" id="view-oficina">
-        <article class="card" style="justify-content:center;align-items:center;text-align:center;">
-          <div class="card-kicker" style="margin-bottom:1.5vh;">CREALITY K2 PLUS · MONITORAMENTO AO VIVO</div>
-          <div class="ring-box oficina-ring">
-            <svg viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
-              <circle id="ring-fg-big" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="8"
-                      stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
-            </svg>
-            <div class="ring-mid">
-              <div class="ring-num mono" style="font-size:clamp(2.8rem,4.8vw,5.2rem);" id="k2-pct-big">0%</div>
-              <div class="ring-lbl" style="font-size:clamp(0.9rem,1.2vw,1.3rem);" id="k2-state-big">STANDBY</div>
-            </div>
-          </div>
-          <div class="k2-name" style="margin-top:2vh;font-size:clamp(1.3rem,1.9vw,2rem);" id="k2-file-big">Pronta para imprimir</div>
-          <div class="k2-sub" style="margin-top:0.6vh;font-size:clamp(1rem,1.35vw,1.45rem);" id="k2-eta-big">Guardião automático ativo</div>
-        </article>
-
-        <article class="card" style="justify-content:space-between;">
-          <div class="card-head">
-            <div>
-              <div class="card-kicker">TELEMETRIA TÉRMICA &amp; AÇÕES</div>
-              <div class="card-title">Controle Rápido da Impressora</div>
-            </div>
-            <span class="chip green" id="oficina-guardian">🔔 GUARDIÃO ON</span>
-          </div>
-          <div class="oficina-therms">
-            <div class="therm"><small>Bico (Nozzle)</small><strong id="k2-noz-big">--°C</strong></div>
-            <div class="therm"><small>Mesa (Bed)</small><strong id="k2-bed-big">--°C</strong></div>
-            <div class="therm"><small>Câmara</small><strong id="k2-chm-big">--°C</strong></div>
-          </div>
-          <div style="display:flex;gap:1vw;flex-wrap:wrap;margin-top:2vh;">
-            <button class="v-pill" onclick="askTV('TV, como esta a minha impressora?')">🔊 Ler Status Completo</button>
-            <button class="v-pill" onclick="setMode('sala')">🏠 Voltar para Sala</button>
-          </div>
-        </article>
-      </section>
-
-      <!-- VIEW 4: CINEMA (Living Room Streaming & Media Launcher) -->
+      <!-- VIEW 3: CINEMA (Streaming Apps & Volume) -->
       <section class="view" id="view-cinema">
         <article class="card" style="justify-content:space-between;">
           <div class="card-head">
@@ -745,45 +593,21 @@
               <div class="card-kicker">MODO CINEMA · 65 POLEGADAS</div>
               <div class="card-title">Entretenimento &amp; Cenas da Sala</div>
             </div>
-            <div style="display:flex;gap:0.7vw;">
+            <div style="display:flex;gap:0.6vw;">
               <button class="v-pill" onclick="tvKey('vol_down')">🔉 Vol -</button>
               <button class="v-pill" onclick="tvKey('vol_up')">🔊 Vol +</button>
               <button class="v-pill" onclick="tvKey('mute')">🔇 Mudo</button>
             </div>
           </div>
           <div class="apps-grid">
-            <button class="app-tile" onclick="launchApp('youtube')">
-              <span class="app-emoji">▶️</span>
-              <div><div class="app-name">YouTube</div><div class="app-hint">Vídeos &amp; Música 4K</div></div>
-            </button>
-            <button class="app-tile" onclick="launchApp('netflix')">
-              <span class="app-emoji">🎬</span>
-              <div><div class="app-name">Netflix</div><div class="app-hint">Filmes &amp; Séries</div></div>
-            </button>
-            <button class="app-tile" onclick="launchApp('prime')">
-              <span class="app-emoji">🍿</span>
-              <div><div class="app-name">Prime Video</div><div class="app-hint">Cinema na Sala</div></div>
-            </button>
-            <button class="app-tile" onclick="launchApp('disney')">
-              <span class="app-emoji">✨</span>
-              <div><div class="app-name">Disney+</div><div class="app-hint">Família &amp; Pixar</div></div>
-            </button>
-            <button class="app-tile" onclick="launchApp('max')">
-              <span class="app-emoji">🎭</span>
-              <div><div class="app-name">Max</div><div class="app-hint">HBO &amp; Estreias</div></div>
-            </button>
-            <button class="app-tile" onclick="launchApp('globoplay')">
-              <span class="app-emoji">📺</span>
-              <div><div class="app-name">Globoplay</div><div class="app-hint">Ao Vivo &amp; Novelas</div></div>
-            </button>
-            <button class="app-tile" onclick="launchApp('spotify')">
-              <span class="app-emoji">🎵</span>
-              <div><div class="app-name">Spotify</div><div class="app-hint">Trilha Sonora da Sala</div></div>
-            </button>
-            <button class="app-tile" onclick="triggerScene('lofi_youtube')">
-              <span class="app-emoji">🌙</span>
-              <div><div class="app-name">Lo-Fi Jazz</div><div class="app-hint">Ambiente Instantâneo</div></div>
-            </button>
+            <button class="app-tile" onclick="launchApp('youtube')"><span class="app-emoji">▶️</span><div><div class="app-name">YouTube</div><div class="app-hint">Vídeos &amp; 4K</div></div></button>
+            <button class="app-tile" onclick="launchApp('netflix')"><span class="app-emoji">🎬</span><div><div class="app-name">Netflix</div><div class="app-hint">Filmes &amp; Séries</div></div></button>
+            <button class="app-tile" onclick="launchApp('prime')"><span class="app-emoji">🍿</span><div><div class="app-name">Prime Video</div><div class="app-hint">Cinema na Sala</div></div></button>
+            <button class="app-tile" onclick="launchApp('disney')"><span class="app-emoji">✨</span><div><div class="app-name">Disney+</div><div class="app-hint">Família</div></div></button>
+            <button class="app-tile" onclick="launchApp('max')"><span class="app-emoji">🎭</span><div><div class="app-name">Max</div><div class="app-hint">HBO &amp; Estreias</div></div></button>
+            <button class="app-tile" onclick="launchApp('globoplay')"><span class="app-emoji">📺</span><div><div class="app-name">Globoplay</div><div class="app-hint">Ao Vivo</div></div></button>
+            <button class="app-tile" onclick="launchApp('spotify')"><span class="app-emoji">🎵</span><div><div class="app-name">Spotify</div><div class="app-hint">Trilha da Sala</div></div></button>
+            <button class="app-tile" onclick="triggerScene('lofi_youtube')"><span class="app-emoji">🌙</span><div><div class="app-name">Lo-Fi Jazz</div><div class="app-hint">Ambiente</div></div></button>
           </div>
         </article>
       </section>
@@ -791,12 +615,12 @@
 
     <!-- BOTTOM FLOATING DOCK + LIVE HEADLINES WHISPER -->
     <footer class="dock-bar">
-      <div class="dock-pills" role="navigation" aria-label="Modos da TV">
+      <div class="dock-pills">
         <button class="dock-btn active" id="dock-sala" onclick="setMode('sala')">🏠 Sala</button>
         <button class="dock-btn" id="dock-galeria" onclick="setMode('galeria')">🖼️ Galeria</button>
-        <button class="dock-btn" id="dock-oficina" onclick="setMode('oficina')">🖨️ Oficina 3D</button>
         <button class="dock-btn" id="dock-cinema" onclick="setMode('cinema')">🎬 Cinema</button>
-        <button class="dock-btn mic-cta" id="dock-mic" onclick="toggleVoiceWake()">🎙️ Escutar "TV..."</button>
+        <button class="dock-btn" id="dock-pause" onclick="toggleCarousel()">⏸️ Carrossel</button>
+        <button class="dock-btn mic-cta" id="dock-mic" onclick="toggleVoiceWake()">🎙️ Voz</button>
       </div>
       <div class="news-whisper">
         <span class="news-tag" id="news-source">BRASIL</span>
@@ -807,78 +631,52 @@
 
   <script>
     const $ = id => document.getElementById(id);
+    const SLIDES = ['impressora', 'computador', 'noticias', 'cotacoes', 'crypto'];
     let currentMode = 'sala';
+    let slideIdx = 0;
+    let carouselPaused = false;
+    let slideElapsed = 0;
+    const SLIDE_DURATION = 16000;
     let headlines = [];
     let headlineIdx = 0;
     let voiceActive = false;
     let recognition = null;
     let toastTimer = null;
 
-    /* -----------------------------------------------------------
-       1. Living Aurora Canvas (dynamic palette by hour of day)
-       ----------------------------------------------------------- */
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    /* 1. Living Aurora Canvas (lightweight, runs smoothly on TCL 65" TV GPU!) */
     (function initAurora() {
-      const c = $('ambient-canvas');
-      const ctx = c.getContext('2d');
+      const c = $('ambient-canvas'), ctx = c.getContext('2d');
       let w = 0, h = 0;
       const resize = () => {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         w = c.width = Math.floor(window.innerWidth * dpr);
         h = c.height = Math.floor(window.innerHeight * dpr);
       };
-      resize();
-      window.addEventListener('resize', resize);
-
-      function paletteForHour(hr) {
-        if (hr >= 6 && hr < 11)  return ['rgba(56,189,248,0.22)', 'rgba(251,191,36,0.16)', 'rgba(52,211,153,0.14)']; // Dawn
-        if (hr >= 11 && hr < 17) return ['rgba(14,165,233,0.20)', 'rgba(52,211,153,0.16)', 'rgba(99,102,241,0.14)']; // Day
-        if (hr >= 17 && hr < 20) return ['rgba(251,146,60,0.22)', 'rgba(167,139,250,0.18)', 'rgba(56,189,248,0.14)']; // Sunset
-        return ['rgba(14,165,233,0.20)', 'rgba(16,185,129,0.15)', 'rgba(99,102,241,0.17)']; // Midnight velvet
-      }
-
+      resize(); window.addEventListener('resize', resize);
       let t = 0;
-      const stars = Array.from({length: 55}, () => ({
-        x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.4, p: Math.random() * 6.28
-      }));
       function frame() {
-        t += 0.0045;
-        const pal = paletteForHour(new Date().getHours());
+        t += 0.004;
+        const hr = new Date().getHours();
+        const pal = hr < 11 ? ['rgba(56,189,248,0.22)','rgba(251,191,36,0.16)','rgba(52,211,153,0.14)']
+                  : hr < 17 ? ['rgba(14,165,233,0.20)','rgba(52,211,153,0.16)','rgba(99,102,241,0.14)']
+                  : hr < 20 ? ['rgba(251,146,60,0.20)','rgba(167,139,250,0.18)','rgba(56,189,248,0.14)']
+                  :           ['rgba(14,165,233,0.20)','rgba(16,185,129,0.15)','rgba(99,102,241,0.17)'];
         ctx.fillStyle = '#04070d';
         ctx.fillRect(0, 0, w, h);
-
-        const orbs = [
-          { x: w * (0.20 + 0.14 * Math.sin(t * 0.9)), y: h * (0.28 + 0.12 * Math.cos(t * 0.7)), r: Math.max(w, h) * 0.52, col: pal[0] },
-          { x: w * (0.80 + 0.12 * Math.cos(t * 0.6)), y: h * (0.70 + 0.14 * Math.sin(t * 0.8)), r: Math.max(w, h) * 0.50, col: pal[1] },
-          { x: w * (0.50 + 0.16 * Math.sin(t * 0.5 + 2)), y: h * (0.45 + 0.15 * Math.cos(t * 0.5 + 1)), r: Math.max(w, h) * 0.45, col: pal[2] },
-        ];
         ctx.globalCompositeOperation = 'screen';
+        const orbs = [
+          { x: w*(0.2+0.13*Math.sin(t)), y: h*(0.28+0.12*Math.cos(t*0.7)), r: Math.max(w,h)*0.5, col: pal[0] },
+          { x: w*(0.8+0.12*Math.cos(t*0.6)), y: h*(0.72+0.13*Math.sin(t*0.8)), r: Math.max(w,h)*0.48, col: pal[1] },
+          { x: w*(0.5+0.15*Math.sin(t*0.5+2)), y: h*(0.46+0.14*Math.cos(t*0.5+1)), r: Math.max(w,h)*0.42, col: pal[2] },
+        ];
         for (const o of orbs) {
           const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
-          g.addColorStop(0, o.col);
-          g.addColorStop(1, 'rgba(4,7,13,0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, w, h);
-        }
-        // Subtle luminous ribbon waves in Galeria mode
-        if (document.body.classList.contains('mode-galeria')) {
-          ctx.lineWidth = 1.6;
-          for (let band = 0; band < 3; band++) {
-            ctx.beginPath();
-            ctx.strokeStyle = band === 0 ? 'rgba(56,189,248,0.16)' : (band === 1 ? 'rgba(52,211,153,0.14)' : 'rgba(167,139,250,0.13)');
-            for (let x = 0; x <= w; x += Math.max(24, w / 48)) {
-              const nx = x / w;
-              const y = h * (0.36 + band * 0.08) + Math.sin(nx * 4.2 + t * (1.2 + band * 0.3) + band) * h * 0.09;
-              if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-          }
-          for (const s of stars) {
-            const a = 0.15 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2 + s.p));
-            ctx.fillStyle = `rgba(226,242,255,${a.toFixed(2)})`;
-            ctx.beginPath();
-            ctx.arc(s.x * w, s.y * h, s.r, 0, 6.283);
-            ctx.fill();
-          }
+          g.addColorStop(0, o.col); g.addColorStop(1, 'rgba(4,7,13,0)');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
         }
         ctx.globalCompositeOperation = 'source-over';
         requestAnimationFrame(frame);
@@ -886,47 +684,66 @@
       requestAnimationFrame(frame);
     })();
 
-    /* -----------------------------------------------------------
-       2. Editorial Clock & Greeting
-       ----------------------------------------------------------- */
-    function tickClock() {
-      const now = new Date();
-      const hhmm = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      const ss = String(now.getSeconds()).padStart(2, '0');
-      $('clock').innerHTML = `${hhmm}<span class="clock-sec">${ss}</span>`;
-      $('gal-clock').textContent = hhmm;
-
-      const dateText = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-      $('date-str').textContent = dateText;
-      $('gal-date').textContent = dateText;
-
-      const h = now.getHours();
-      $('greeting').textContent = h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite');
+    /* 2. Glowing SVG Sparkline / Area Chart Builder */
+    function renderSparkSVG(points, color = '#38bdf8', width = 420, height = 120, filled = true) {
+      if (!Array.isArray(points) || points.length < 2) return '';
+      const min = Math.min(...points), max = Math.max(...points);
+      const span = (max - min) || 1;
+      const pad = 8;
+      const coords = points.map((v, i) => {
+        const x = pad + (i / (points.length - 1)) * (width - pad * 2);
+        const y = height - pad - ((v - min) / span) * (height - pad * 2);
+        return [x.toFixed(1), y.toFixed(1)];
+      });
+      const line = coords.map((p, i) => (i === 0 ? 'M' : 'L') + p[0] + ',' + p[1]).join(' ');
+      const area = filled ? `${line} L${coords[coords.length-1][0]},${height} L${coords[0][0]},${height} Z` : '';
+      const gid = 'g' + Math.random().toString(36).slice(2, 7);
+      const last = coords[coords.length - 1];
+      return `
+        <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="${color}" stop-opacity="0.0"/>
+        </linearGradient></defs>
+        ${filled ? `<path d="${area}" fill="url(#${gid})"/>` : ''}
+        <path d="${line}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${last[0]}" cy="${last[1]}" r="5" fill="${color}"/>
+      `;
     }
 
-    /* -----------------------------------------------------------
-       3. Mode Switcher (Sala / Galeria / Oficina 3D / Cinema)
-       ----------------------------------------------------------- */
-    function setMode(mode) {
-      if (!['sala', 'galeria', 'oficina', 'cinema'].includes(mode)) return;
-      currentMode = mode;
-      document.body.classList.toggle('mode-galeria', mode === 'galeria');
-      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      $('view-' + mode).classList.add('active');
-      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-      const btn = $('dock-' + mode);
-      if (btn) btn.classList.add('active');
+    /* 3. Carousel Engine */
+    function jumpSlide(idx) {
+      if (typeof idx === 'string') {
+        const i = SLIDES.indexOf(idx);
+        idx = i >= 0 ? i : 0;
+      }
+      slideIdx = (idx + SLIDES.length) % SLIDES.length;
+      slideElapsed = 0;
+      SLIDES.forEach((name, i) => {
+        $('slide-' + name).classList.toggle('active', i === slideIdx);
+        $('tab-' + name).classList.toggle('active', i === slideIdx);
+      });
+      $('car-bar').style.width = '0%';
+      if (SLIDES[slideIdx] === 'impressora') refreshCamera();
     }
 
-    /* -----------------------------------------------------------
-       4. Live AI Spotlight + SSE Real-Time Event Stream
-       ----------------------------------------------------------- */
+    function toggleCarousel() {
+      carouselPaused = !carouselPaused;
+      $('dock-pause').textContent = carouselPaused ? '▶️ Carrossel' : '⏸️ Carrossel';
+    }
+
+    setInterval(() => {
+      if (carouselPaused || currentMode !== 'sala') return;
+      slideElapsed += 250;
+      $('car-bar').style.width = Math.min(100, (slideElapsed / SLIDE_DURATION) * 100) + '%';
+      if (slideElapsed >= SLIDE_DURATION) jumpSlide(slideIdx + 1);
+    }, 250);
+
+    /* 4. Live Multimodal Gemma Frame Renderer (Photos, Live Charts, Reportagens!) */
     function renderSpotlight(ev, allowToast = true) {
       if (!ev) return;
       const srcMap = {
         alexa: '🔵 ALEXA ECHO DOT → GEMMA LOCAL',
         tv_voice: '🎙️ VOZ DA TV → TINY-WARPGRID',
-        tv_shortcut: '📺 ATALHO TV → TINY-WARPGRID',
         hub: '📱 CELULAR / HUB → GEMMA LOCAL',
         system: '✦ GEMMA-4-E2B · 100% LOCAL NO KICKPI K2B',
       };
@@ -938,45 +755,72 @@
       if (ev.question) $('ai-question').textContent = qText;
       if (aText) $('ai-answer').textContent = aText;
 
-      const orb = $('voice-orb');
-      const chip = $('ai-state-chip');
+      const orb = $('voice-orb'), chip = $('ai-state-chip');
       orb.classList.remove('thinking', 'listening');
       if (ev.state === 'thinking') {
-        orb.classList.add('thinking');
-        chip.textContent = '● PENSANDO...';
-        chip.className = 'chip amber';
-      } else if (ev.state === 'speaking') {
-        chip.textContent = '● RESPONDIDO AO VIVO';
-        chip.className = 'chip green';
-      } else if (voiceActive) {
-        orb.classList.add('listening');
-        chip.textContent = '🎙️ OUVINDO "TV..."';
-        chip.className = 'chip green';
+        orb.classList.add('thinking'); chip.textContent = '● PENSANDO...'; chip.className = 'chip amber';
+      } else {
+        chip.textContent = '● AO VIVO'; chip.className = 'chip green';
       }
 
-      // If in Galeria or Cinema mode, pop a sleek floating Cinema Spotlight toast ONLY on live incoming events!
-      if (allowToast && (currentMode === 'galeria' || currentMode === 'cinema') && ev.source !== 'system' && aText) {
+      // Render dynamic multimodal content inside the big left canvas!
+      const area = $('ai-canvas-area');
+      const v = ev.visual;
+      if (v && v.kind === 'wiki_photo' && v.image_url) {
+        area.innerHTML = `
+          <img class="vis-photo" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.title||'')}" />
+          <div class="vis-body">
+            <div class="card-kicker">🖼️ FIGURA &amp; REFERÊNCIA VISUAL</div>
+            <div class="vis-title">${escapeHtml(v.title||'')}</div>
+            <div class="vis-text">${escapeHtml(v.subtitle||'Wikipedia PT-BR')}</div>
+          </div>`;
+      } else if (v && v.kind === 'chart') {
+        const pos = Number(v.pct || 0) >= 0;
+        const col = pos ? '#34d399' : '#fb7185';
+        area.innerHTML = `
+          <div class="vis-chart-wrap">
+            <div class="vis-chart-head">
+              <div>
+                <div class="card-kicker">📈 GRÁFICO AO VIVO · ${escapeHtml(v.caption||'')}</div>
+                <div class="vis-title">${escapeHtml(v.title||'')}</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="vis-chart-val mono" style="color:${col};">${escapeHtml(v.value||'')}</div>
+                <div class="mono" style="font-size:0.86rem;color:${col};">${pos ? '▲' : '▼'} ${Number(v.pct||0).toFixed(2)}% · ${escapeHtml(v.subvalue||'')}</div>
+              </div>
+            </div>
+            <svg class="vis-chart-svg" viewBox="0 0 420 110" preserveAspectRatio="none">${renderSparkSVG(v.points||[], col, 420, 110, true)}</svg>
+          </div>`;
+      } else if (v && v.kind === 'article') {
+        area.innerHTML = `
+          <div class="vis-body">
+            <div class="card-kicker">📰 REPORTAGEM ABERTA · ${escapeHtml(v.source||'NOTÍCIAS')}</div>
+            <div class="vis-title">${escapeHtml(v.title||'')}</div>
+            <div class="vis-text">${escapeHtml(v.excerpt||'')}</div>
+          </div>`;
+      } else if (v && v.kind === 'news_cards' && Array.isArray(v.items) && v.items.length) {
+        area.innerHTML = `
+          <div class="vis-body">
+            <div class="card-kicker">📰 ${escapeHtml(v.title||'MANCHETES AO VIVO')}</div>
+            <div class="vis-text">${v.items.map(x => '• <strong>' + escapeHtml(x.title) + '</strong>').join('<br>')}</div>
+          </div>`;
+      } else if (v && v.kind === 'weather_card') {
+        area.innerHTML = `
+          <div class="vis-body">
+            <div class="card-kicker">🌦️ CLIMA EM TEMPO REAL</div>
+            <div class="vis-title">${escapeHtml(v.title||'')}</div>
+            <div class="vis-text">${escapeHtml(v.subtitle||'')}</div>
+          </div>`;
+      }
+
+      if (allowToast && currentMode !== 'sala' && ev.source !== 'system' && aText) {
         $('toast-source').textContent = srcLabel;
         $('toast-q').textContent = qText;
         $('toast-a').textContent = aText;
         $('galeria-toast').classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => $('galeria-toast').classList.remove('show'), 16000);
+        toastTimer = setTimeout(() => $('galeria-toast').classList.remove('show'), 15000);
       }
-    }
-
-    function renderHistory(items) {
-      if (!items || !items.length) return;
-      $('history-strip').innerHTML = items.slice(0, 2).map(it => `
-        <div class="hist-item">
-          <div class="hist-q">${escapeHtml(it.question || 'Comando')}</div>
-          <div class="hist-a">${escapeHtml(it.answer || '')}</div>
-        </div>
-      `).join('');
-    }
-
-    function escapeHtml(s) {
-      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
     function connectEventStream() {
@@ -985,17 +829,15 @@
         es.onmessage = e => {
           try {
             const ev = JSON.parse(e.data);
-            if (ev.type === 'init') {
-              if (ev.spotlight) renderSpotlight(ev.spotlight, false);
-              if (ev.history) renderHistory(ev.history);
-            } else if (ev.type === 'banner') {
+            if (ev.type === 'init' && ev.spotlight) renderSpotlight(ev.spotlight, false);
+            else if (ev.type === 'mode' && ev.mode) setMode(ev.mode);
+            else if (ev.type === 'carousel' && ev.slide) jumpSlide(ev.slide);
+            else if (ev.type === 'banner') {
               if (ev.text) { $('love-banner-txt').textContent = ev.text; $('love-banner').classList.add('show'); }
-              else { $('love-banner').classList.remove('show'); }
-            } else if (ev.type === 'mode' && ev.mode) {
-              setMode(ev.mode);
+              else $('love-banner').classList.remove('show');
             } else if (ev.type === 'spotlight') {
-              renderSpotlight(ev);
-              refreshHistory();
+              renderSpotlight(ev, true);
+              if (ev.route === 'k2plus_status') jumpSlide('impressora');
             }
           } catch (_) {}
         };
@@ -1003,171 +845,88 @@
       } catch (_) {}
     }
 
-    async function refreshHistory() {
-      try {
-        const d = await (await fetch('/api/tv/history')).json();
-        if (d.history) renderHistory(d.history);
-      } catch (_) {}
-    }
-
-    /* -----------------------------------------------------------
-       5. Direct Voice on TV: Hands-Free Wake Word ("TV, ..." / "Gemma, ...")
-       ----------------------------------------------------------- */
-    function speakOutLoud(text) {
-      if (!text) return;
-      try {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = 'pt-BR';
-          u.rate = 1.05;
-          window.speechSynthesis.speak(u);
-        }
-      } catch (_) {}
-    }
-
-    async function askTV(text, speak = true) {
-      renderSpotlight({ state: 'thinking', source: 'tv_voice', question: text, answer: 'Consultando Tiny-WarpGrid no KickPi K2B...' });
-      try {
-        const r = await (await fetch('/api/tv/ask', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, source: 'tv_voice' })
-        })).json();
-        if (r.mode) setMode(r.mode);
-        if (speak && r.say) speakOutLoud(r.say);
-      } catch (err) {
-        renderSpotlight({ state: 'speaking', source: 'tv_voice', question: text, answer: 'Não consegui falar com o KickPi K2B agora.' });
-      }
-    }
-
-    function toggleVoiceWake() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        renderSpotlight({
-          state: 'speaking', source: 'tv_voice',
-          question: 'Voz na TV',
-          answer: 'Este navegador da TV não libera microfone WebSpeech. Use "Alexa, abre Gemma", "Ok Google" ou abra este painel no navegador Chrome / celular!'
-        });
-        return;
-      }
-      if (voiceActive) {
-        voiceActive = false;
-        if (recognition) { try { recognition.stop(); } catch (_) {} }
-        $('voice-orb').classList.remove('listening');
-        $('dock-mic').classList.remove('listening');
-        $('dock-mic').textContent = '🎙️ Escutar "TV..."';
-        $('voice-pill').classList.remove('voice-on');
-        $('voice-pill-txt').textContent = 'Diga "TV..."';
-        return;
-      }
-      voiceActive = true;
-      $('voice-orb').classList.add('listening');
-      $('dock-mic').classList.add('listening');
-      $('dock-mic').textContent = '🎙️ Ouvindo "TV..."';
-      $('voice-pill').classList.add('voice-on');
-      $('voice-pill-txt').textContent = '🎙️ Ouvindo "TV..."';
-
-      recognition = new SR();
-      recognition.lang = 'pt-BR';
-      recognition.continuous = true;
-      recognition.interimResults = false;
-      recognition.onresult = event => {
-        const res = event.results[event.results.length - 1];
-        if (!res || !res.isFinal) return;
-        const transcript = (res[0].transcript || '').trim();
-        if (!transcript) return;
-        const low = transcript.toLowerCase();
-        // Respond to wake word ("tv ...", "gemma ...", "ei tv ...", "ok tv ...") OR any direct question when mic button active!
-        if (/^(?:ei|oi|olá|ola|ok|hey)?\s*(?:tv|tevê|teve|televisão|televisao|gemma|gema|casa)\b/i.test(low) || transcript.length >= 6) {
-          askTV(transcript, true);
-        }
-      };
-      recognition.onend = () => {
-        if (voiceActive) {
-          setTimeout(() => { try { recognition.start(); } catch (_) {} }, 400);
-        }
-      };
-      recognition.onerror = () => {};
-      try { recognition.start(); } catch (_) {}
-    }
-
-    /* -----------------------------------------------------------
-       6. Live Data Polling: Status, K2 Plus, Weather, Headlines
-       ----------------------------------------------------------- */
-    function thermalColor(val, warn, hot) {
-      if (val >= hot) return 'var(--rose)';
-      if (val >= warn) return 'var(--amber)';
-      return 'var(--cyan)';
+    /* 5. Live Data Refreshers (Camera, K2 Plus, Computer, Weather, News, Markets/Crypto) */
+    function refreshCamera() {
+      const img = $('k2-cam-img');
+      if (!img) return;
+      const next = new Image();
+      next.onload = () => { img.src = next.src; };
+      next.src = '/api/k2plus/snapshot?t=' + Date.now();
     }
 
     async function refreshStatus() {
       try {
         const d = await (await fetch('/api/status')).json();
-        const k = d.k2b || {};
+        const k = d.k2b || {}, pw = k.power || {};
         const modelShort = (k.active_model || 'offline').replace('-pt-en', '').toUpperCase();
-        const pw = k.power || {};
         const pwTag = pw.profile === 'eco' ? '🍃 ECO' : (pw.profile === 'thermal_guard' ? '🌡️ GUARD' : '⚡ TURBO+');
         $('brain-pill').textContent = `${modelShort} · ${pwTag} ${pw.freq_mhz || ''}MHz · ${k.temp_c || '?'}°C`;
-        const remoteEl = $('remote-url-hint');
-        if (remoteEl) remoteEl.textContent = location.origin;
 
         const p = d.k2plus || {};
         if (p.ok) {
           const pct = Math.min(100, Math.max(0, Number(p.progress_pct || 0)));
-          const offset = (314.16 * (1 - pct / 100)).toFixed(2);
-          const stroke = p.state === 'printing' ? '#34d399' : '#38bdf8';
-
-          $('ring-fg').style.strokeDashoffset = offset;
-          $('ring-fg').style.stroke = stroke;
-          $('ring-fg-big').style.strokeDashoffset = offset;
-          $('ring-fg-big').style.stroke = stroke;
-
-          $('k2-pct').textContent = `${pct.toFixed(0)}%`;
-          $('k2-pct-big').textContent = `${pct.toFixed(0)}%`;
-          const stLabel = p.state === 'printing' ? 'IMPRIMINDO' : (p.state || 'STANDBY').toUpperCase();
-          $('k2-state-txt').textContent = stLabel;
-          $('k2-state-big').textContent = stLabel;
-          $('k2-badge').textContent = p.state === 'printing' ? '● IMPRIMINDO' : stLabel;
-          $('k2-badge').className = 'chip' + (p.state === 'printing' ? ' green' : '');
-
-          const fname = p.filename || 'Pronta para imprimir';
-          const etaTxt = p.eta_min ? `Restante: ~${Math.round(p.eta_min)} min` : 'Guardião K2 Plus ativo · alertas automáticos';
-          $('k2-file').textContent = fname;
-          $('k2-file-big').textContent = fname;
-          $('k2-eta').textContent = etaTxt;
-          $('k2-eta-big').textContent = etaTxt;
-
-          const noz = Number(p.nozzle_c || 0), bed = Number(p.bed_c || 0), chm = Number(p.chamber_c || 0);
-          $('k2-nozzle').textContent = `${noz.toFixed(0)}°C`;
-          $('k2-bed').textContent = `${bed.toFixed(0)}°C`;
-          $('k2-chamber').textContent = p.chamber_c != null ? `${chm.toFixed(0)}°C` : '--';
-          $('k2-noz-big').textContent = `${noz.toFixed(1)}°C`;
-          $('k2-bed-big').textContent = `${bed.toFixed(1)}°C`;
-          $('k2-chm-big').textContent = p.chamber_c != null ? `${chm.toFixed(1)}°C` : '--';
-
-          $('bar-nozzle').style.width = Math.min(100, Math.max(8, noz / 2.6)) + '%';
-          $('bar-nozzle').style.background = thermalColor(noz, 80, 180);
-          $('bar-bed').style.width = Math.min(100, Math.max(10, bed / 1.1)) + '%';
-          $('bar-bed').style.background = thermalColor(bed, 45, 75);
-          $('bar-chamber').style.width = Math.min(100, Math.max(12, chm / 0.7)) + '%';
-          $('bar-chamber').style.background = thermalColor(chm, 38, 52);
-
-          $('lan-k2').textContent = `${noz.toFixed(0)}°C`;
-          $('lan-k2').style.color = 'var(--emerald)';
-        } else {
-          $('lan-k2').textContent = 'OFF';
-          $('lan-k2').style.color = 'var(--subtle)';
+          $('k2-pct').textContent = `${pct.toFixed(1)}%`;
+          $('k2-badge').textContent = p.state === 'printing' ? `● IMPRIMINDO ${pct.toFixed(0)}%` : (p.state || 'STANDBY').toUpperCase();
+          $('k2-badge').className = 'chip ' + (p.state === 'printing' ? 'green' : '');
+          $('k2-file').textContent = p.filename || 'Pronta para imprimir';
+          $('k2-eta').textContent = p.eta_min ? `Falta ~${Math.round(p.eta_min)} min · Guardião ON` : 'Standby · Guardião ON';
+          $('k2-nozzle').textContent = `${Number(p.nozzle_c||0).toFixed(0)}°C`;
+          $('k2-bed').textContent = `${Number(p.bed_c||0).toFixed(0)}°C`;
+          $('k2-chamber').textContent = p.chamber_c != null ? `${Number(p.chamber_c).toFixed(0)}°C` : '--';
         }
+      } catch (_) {}
+    }
 
-        const db = d.db || {};
-        const items = [
-          ...(db.reminders || []).slice(0, 3).map(r => `⏰ ${r.text}`),
-          ...(db.shopping || []).slice(0, 3).map(s => `🛒 ${s.item}`),
-        ];
-        $('tv-house-list').innerHTML = items.length
-          ? items.map(x => `<li>${escapeHtml(x)}</li>`).join('')
-          : '<li style="color:var(--muted)">Casa em ordem · sem pendências</li>';
+    async function refreshComputer() {
+      try {
+        const d = await (await fetch('/api/computer')).json();
+        const pc = d.pc || {}, k = d.k2b || {}, pw = k.power || {};
+        $('pc-status').textContent = pc.online ? '● ONLINE' : 'OFFLINE';
+        $('pc-status').style.color = pc.online ? 'var(--emerald)' : 'var(--subtle)';
+        $('pc-ip').textContent = pc.ip || '--';
+        $('pc-ts').textContent = pc.tailscale_ip || '--';
+        $('pc-burst').textContent = pc.burst_online ? 'ATIVO (256K)' : 'Standby';
+        $('k2b-pwr').textContent = `${(pw.profile||'auto').toUpperCase()} (${pw.idle_timeout_min||30}m)`;
+        $('k2b-cpu').textContent = `${pw.freq_mhz||'?'}MHz · ${k.temp_c||'?'}°C`;
+        $('k2b-ram').textContent = `${((k.ram_avail_mib||0)/1024).toFixed(1)} / ${((k.ram_total_mib||0)/1024).toFixed(1)} GiB`;
+        $('k2b-mod').textContent = (k.active_model || 'offline').replace('-pt-en', '');
+      } catch (_) {}
+    }
+
+    async function refreshMarkets() {
+      try {
+        const m = await (await fetch('/api/markets')).json();
+        if (!m.ok) return;
+        if (Array.isArray(m.fx) && m.fx.length) {
+          $('fx-cards').innerHTML = m.fx.map(f => `
+            <div class="mkt-tile">
+              <div class="mkt-code">${f.code} / BRL · ${f.label}</div>
+              <div class="mkt-price">R$ ${f.bid.toFixed(2)}</div>
+              <div class="mkt-pct ${f.pct >= 0 ? 'up' : 'down'}">${f.pct >= 0 ? '▲' : '▼'} ${f.pct.toFixed(2)}%</div>
+            </div>`).join('');
+        }
+        if (Array.isArray(m.usd_chart) && m.usd_chart.length > 1) {
+          const min = Math.min(...m.usd_chart), max = Math.max(...m.usd_chart);
+          $('fx-range').textContent = `Mín R$ ${min.toFixed(2)} · Máx R$ ${max.toFixed(2)}`;
+          $('fx-svg').innerHTML = renderSparkSVG(m.usd_chart, '#38bdf8', 420, 120, true);
+        }
+        if (Array.isArray(m.crypto) && m.crypto.length) {
+          $('crypto-list').innerHTML = m.crypto.map(c => {
+            const col = c.pct >= 0 ? '#34d399' : '#fb7185';
+            return `
+              <div class="crypto-row">
+                <div>
+                  <div style="font-weight:800;font-size:clamp(0.95rem,1.25vw,1.35rem);">${c.label} <span class="mono" style="color:var(--muted);font-size:0.78em;">${c.code}</span></div>
+                  <div class="mono" style="font-size:0.78rem;color:var(--subtle);">≈ R$ ${Number(c.price_brl).toLocaleString('pt-BR')}</div>
+                </div>
+                <div>
+                  <div class="mono" style="font-weight:800;font-size:clamp(1rem,1.35vw,1.45rem);">US$ ${Number(c.price_usd).toLocaleString('en-US', {maximumFractionDigits:2})}</div>
+                  <div class="mono ${c.pct >= 0 ? 'up' : 'down'}" style="font-size:0.82rem;font-weight:700;">${c.pct >= 0 ? '▲' : '▼'} ${c.pct.toFixed(2)}% (24h)</div>
+                </div>
+                <svg viewBox="0 0 180 48" style="width:100%;height:48px;" preserveAspectRatio="none">${renderSparkSVG(c.spark||[], col, 180, 48, true)}</svg>
+              </div>`;
+          }).join('');
+        }
       } catch (_) {}
     }
 
@@ -1177,19 +936,11 @@
         if (!w.ok) return;
         $('w-temp').textContent = `${Math.round(w.temp_c)}°C`;
         $('w-meta').textContent = `${w.city} · ${w.condition} · chuva ${w.rain_prob_12h}%`;
-        $('city-title').textContent = `${w.city} · Próximas Horas`;
-        $('minmax-chip').textContent = `↑ ${Math.round(w.temp_max_c)}° / ↓ ${Math.round(w.temp_min_c)}°`;
         $('gal-temp').textContent = `${Math.round(w.temp_c)}°C`;
-        $('gal-meta').textContent = `${w.city} · ${w.condition} · chuva ${w.rain_prob_12h}% · Diga "TV..." ou "Alexa, abre Gemma"`;
-
+        $('gal-meta').textContent = `${w.city} · ${w.condition} · chuva ${w.rain_prob_12h}%`;
         if (Array.isArray(w.hourly) && w.hourly.length) {
           $('hourly-row').innerHTML = w.hourly.slice(0, 5).map(h => `
-            <div class="h-slot">
-              <div class="h-time">${h.hour}</div>
-              <div class="h-temp mono">${Math.round(h.temp_c)}°</div>
-              <div class="h-rain">💧 ${h.rain_prob}%</div>
-            </div>
-          `).join('');
+            <div class="h-slot"><div class="h-time">${h.hour}</div><div class="h-temp mono">${Math.round(h.temp_c)}°</div><div class="h-rain">💧 ${h.rain_prob}%</div></div>`).join('');
         }
       } catch (_) {}
     }
@@ -1199,58 +950,112 @@
         const n = await (await fetch('/api/news')).json();
         if (n.ok && Array.isArray(n.items) && n.items.length) {
           headlines = n.items;
+          $('news-slide-list').innerHTML = headlines.slice(0, 4).map((it, i) => `
+            <button class="news-item" onclick="openArticle(${i})">
+              <div class="news-item-src">📰 ${escapeHtml(it.source || 'Brasil')} · clique para abrir reportagem</div>
+              <div class="news-item-title">${escapeHtml(it.title)}</div>
+            </button>`).join('');
           showNextHeadline();
         }
       } catch (_) {}
     }
 
+    async function openArticle(idx) {
+      const it = headlines[idx];
+      if (!it) return;
+      renderSpotlight({ state: 'thinking', source: 'hub', question: `📰 ${it.title}`, answer: 'Carregando reportagem no quadro principal...' });
+      await fetch('/api/tv/article', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(it) });
+    }
+
     function showNextHeadline() {
       if (!headlines.length) return;
-      const item = headlines[headlineIdx % headlines.length];
-      headlineIdx++;
+      const it = headlines[headlineIdx++ % headlines.length];
       $('news-text').style.opacity = '0';
       setTimeout(() => {
-        $('news-source').textContent = (item.source || 'BRASIL').toUpperCase().slice(0, 14);
-        $('news-text').textContent = item.title;
+        $('news-source').textContent = (it.source || 'BRASIL').toUpperCase().slice(0, 14);
+        $('news-text').textContent = it.title;
         $('news-text').style.opacity = '1';
-      }, 260);
+      }, 240);
     }
 
-    async function triggerScene(scene) {
-      await fetch('/api/scene', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ scene }) });
-    }
-    async function launchApp(app) {
-      await fetch('/api/tv/launch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ app }) });
-    }
-    async function tvKey(action) {
-      await fetch('/api/tv/key', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action }) });
+    function setMode(mode) {
+      if (!['sala', 'galeria', 'cinema'].includes(mode)) return;
+      currentMode = mode;
+      document.body.classList.toggle('mode-galeria', mode === 'galeria');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      $('view-' + mode).classList.add('active');
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+      if ($('dock-' + mode)) $('dock-' + mode).classList.add('active');
     }
 
-    // Remote / Keyboard shortcuts (1-4 modes, Space/V voice, G galeria)
+    async function askTV(text) {
+      renderSpotlight({ state: 'thinking', source: 'tv_voice', question: text, answer: 'Consultando Gemma local no KickPi K2B...' });
+      await fetch('/api/tv/ask', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ text, source: 'tv_voice' }) });
+    }
+
+    function toggleVoiceWake() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        renderSpotlight({ state: 'speaking', source: 'tv_voice', question: 'Microfone na TV', answer: 'Use a Echo Dot ("Alexa, abre o gema") ou abra no navegador TV Bro / celular para falar direto!' });
+        return;
+      }
+      if (voiceActive) {
+        voiceActive = false;
+        try { recognition.stop(); } catch (_) {}
+        $('voice-orb').classList.remove('listening');
+        $('dock-mic').classList.remove('listening');
+        return;
+      }
+      voiceActive = true;
+      $('voice-orb').classList.add('listening');
+      $('dock-mic').classList.add('listening');
+      recognition = new SR();
+      recognition.lang = 'pt-BR'; recognition.continuous = true;
+      recognition.onresult = e => {
+        const res = e.results[e.results.length - 1];
+        if (res && res.isFinal && res[0].transcript.trim().length > 3) askTV(res[0].transcript.trim());
+      };
+      recognition.onend = () => { if (voiceActive) setTimeout(() => { try { recognition.start(); } catch (_) {} }, 400); };
+      try { recognition.start(); } catch (_) {}
+    }
+
+    async function triggerScene(scene) { await fetch('/api/scene', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({scene}) }); }
+    async function launchApp(app) { await fetch('/api/tv/launch', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({app}) }); }
+    async function tvKey(action) { await fetch('/api/tv/key', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action}) }); }
+
+    function tickClock() {
+      const now = new Date();
+      const hhmm = now.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      $('clock').innerHTML = `${hhmm}<span class="clock-sec">${ss}</span>`;
+      $('gal-clock').textContent = hhmm;
+      const d = now.toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' });
+      $('date-str').textContent = d; $('gal-date').textContent = d;
+      const h = now.getHours();
+      $('greeting').textContent = h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite');
+    }
+
     document.addEventListener('keydown', e => {
       if (e.key === '1') setMode('sala');
       else if (e.key === '2' || e.key.toLowerCase() === 'g') setMode(currentMode === 'galeria' ? 'sala' : 'galeria');
-      else if (e.key === '3') setMode('oficina');
-      else if (e.key === '4') setMode('cinema');
-      else if (e.key === ' ' || e.key.toLowerCase() === 'v') { e.preventDefault(); toggleVoiceWake(); }
+      else if (e.key === '3') setMode('cinema');
+      else if (e.key === 'ArrowRight') jumpSlide(slideIdx + 1);
+      else if (e.key === 'ArrowLeft') jumpSlide(slideIdx - 1);
+      else if (e.key === ' ') { e.preventDefault(); toggleCarousel(); }
     });
 
-    // URL query support (?mode=galeria | ?focus=k2plus | ?alert_msg=...)
     const qp = new URLSearchParams(location.search);
     if (qp.get('mode')) setMode(qp.get('mode'));
-    else if (qp.get('focus') === 'k2plus') setMode('oficina');
-    if (qp.get('banner')) {
-      $('love-banner-txt').textContent = qp.get('banner');
-      $('love-banner').classList.add('show');
-    }
-    if (qp.get('alert_msg')) {
-      renderSpotlight({ state: 'speaking', source: 'hub', question: qp.get('alert_title') || 'Aviso da Casa', answer: qp.get('alert_msg') });
-    }
+    if (qp.get('slide')) jumpSlide(qp.get('slide'));
+    if (qp.get('banner')) { $('love-banner-txt').textContent = qp.get('banner'); $('love-banner').classList.add('show'); }
 
     tickClock(); setInterval(tickClock, 1000);
     refreshStatus(); setInterval(refreshStatus, 5000);
+    refreshComputer(); setInterval(refreshComputer, 15000);
     refreshWeather(); setInterval(refreshWeather, 300000);
-    refreshNews(); setInterval(refreshNews, 900000);
+    refreshNews(); setInterval(refreshNews, 600000);
+    refreshMarkets(); setInterval(refreshMarkets, 120000);
+    setInterval(() => { if (currentMode === 'sala' && SLIDES[slideIdx] === 'impressora') refreshCamera(); }, 10000);
     setInterval(showNextHeadline, 9000);
     connectEventStream();
   </script>
