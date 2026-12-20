@@ -49,25 +49,50 @@
         linear-gradient(180deg, rgba(4, 7, 13, 0.35) 0%, transparent 25%, transparent 72%, rgba(4, 7, 13, 0.72) 100%);
     }
 
-    /* Main 65" Safe-Zone Frame (overscan-safe padding) */
+    /* Main 65" Safe-Zone Frame (works cleanly at 960x540 Chromecast, 1280x720, 1920x1080 & 4K!) */
     .tv-shell {
       position: relative; z-index: 2;
       width: 100%; height: 100%;
-      padding: 3.4vh 3.8vw 2.8vh;
-      display: flex; flex-direction: column; gap: 2.2vh;
+      padding: 2.6vh 3.2vw 2.2vh;
+      display: flex; flex-direction: column; gap: 1.6vh;
       transition: opacity 420ms var(--ease);
     }
+
+    /* Compact, zero-overlap Cinema Banner (?banner=...) */
+    .cinema-banner {
+      display: none; align-items: center; justify-content: center; gap: 1.2vw;
+      padding: 1vh 2vw; border-radius: 18px; flex-shrink: 0;
+      background: linear-gradient(120deg, rgba(244, 63, 94, 0.24) 0%, rgba(251, 113, 133, 0.20) 45%, rgba(251, 191, 36, 0.20) 100%);
+      border: 1.5px solid rgba(251, 113, 133, 0.58);
+      box-shadow: 0 12px 38px rgba(244, 63, 94, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      position: relative; overflow: hidden;
+    }
+    .cinema-banner.show { display: flex; }
+    .banner-heart { font-size: clamp(1.2rem, 2vw, 2.2rem); animation: heartBeat 1.8s ease-in-out infinite; }
+    @keyframes heartBeat { 0%, 100% { transform: scale(1); } 25% { transform: scale(1.16); } 50% { transform: scale(1); } }
+    .banner-txt {
+      font-family: var(--font-serif); font-style: italic; font-weight: 400;
+      font-size: clamp(1.55rem, 2.8vw, 3.2rem); letter-spacing: 0.015em; line-height: 1.05;
+      color: #fff5f7; text-shadow: 0 4px 20px rgba(244, 63, 94, 0.55);
+    }
+    /* In Galeria mode, center the love banner heroically in the middle of the 65" art screen! */
+    body.mode-galeria .cinema-banner.show {
+      position: fixed; top: 24vh; left: 50%; transform: translateX(-50%);
+      width: min(82vw, 1100px); padding: 2.8vh 4vw; border-radius: 30px; z-index: 15;
+    }
+    body.mode-galeria .banner-txt { font-size: clamp(2.8rem, 5.4vw, 6.2rem); }
+    body.mode-galeria .banner-heart { font-size: clamp(2.2rem, 4vw, 4.4rem); }
 
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
     /* TOP BAR */
     .topbar {
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 2vw;
+      display: flex; align-items: center; justify-content: space-between; gap: 1.5vw;
       flex-shrink: 0;
     }
-    .time-block { display: flex; align-items: baseline; gap: 1.8vw; }
+    .time-block { display: flex; align-items: baseline; gap: 1.4vw; }
     .clock {
-      font-size: clamp(3.6rem, 6.2vw, 6.8rem);
+      font-size: clamp(2.6rem, 4.8vw, 5.8rem);
       font-weight: 300; letter-spacing: -0.045em; line-height: 0.94;
       font-variant-numeric: tabular-nums;
       color: #ffffff; text-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
@@ -135,14 +160,14 @@
     /* GLASS CARD SYSTEM */
     .card {
       background: var(--glass); border: 1px solid var(--border);
-      border-radius: 28px; padding: 2.4vh 2vw;
-      backdrop-filter: blur(24px);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      border-radius: 24px; padding: 1.8vh 1.7vw;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       display: flex; flex-direction: column; min-height: 0; overflow: hidden;
     }
     .card-head {
       display: flex; align-items: center; justify-content: space-between; gap: 1vw;
-      margin-bottom: 1.5vh; flex-shrink: 0;
+      margin-bottom: 1vh; flex-shrink: 0;
     }
     .card-kicker {
       font-family: var(--font-mono); font-size: clamp(0.72rem, 0.88vw, 0.92rem);
@@ -258,8 +283,17 @@
     .hist-q { font-size: clamp(0.74rem, 0.88vw, 0.92rem); color: var(--cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hist-a { font-size: clamp(0.8rem, 0.96vw, 1rem); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
 
-    /* Right column: K2 Plus + Weather Forecast + House/LAN */
-    .right-stack { display: flex; flex-direction: column; gap: 2vh; min-height: 0; }
+    /* Right column: K2 Plus + Weather Forecast + House/LAN (guaranteed fit at 720p & 540p!) */
+    .right-stack { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.4vh; min-height: 0; }
+    .house-card { min-height: 0; justify-content: space-between; gap: 1vh; }
+    @media (max-height: 760px) {
+      .history-strip { display: none; }
+      .house-split { display: none; }
+      .voice-prompts { gap: 0.5vw; margin-top: 0.8vh; }
+      .v-pill { padding: 0.55vh 0.9vw; font-size: 0.78rem; }
+      .orb-wrap { width: 96px; height: 96px; }
+      .ring-box { width: 88px; height: 88px; }
+    }
 
     /* K2 Plus Precision Instrument */
     .k2-row { display: flex; align-items: center; gap: 1.6vw; }
@@ -440,10 +474,27 @@
       transition: opacity 400ms var(--ease);
     }
 
-    @media (max-width: 1000px) {
+    @media (max-width: 700px) and (orientation: portrait) {
       #view-sala, #view-oficina { grid-template-columns: 1fr; }
       .apps-grid { grid-template-columns: repeat(2, 1fr); }
       .news-whisper { display: none; }
+    }
+    @media (max-width: 1080px) {
+      .tv-shell { padding: 2vh 2.4vw 1.6vh; gap: 1.2vh; }
+      .clock { font-size: 2.3rem; }
+      .greeting { font-size: 1.05rem; }
+      .date-str { font-size: 0.76rem; }
+      .weather-chip { padding: 0.7vh 1vw; gap: 0.7vw; }
+      .w-temp { font-size: 1.15rem; }
+      .w-meta { font-size: 0.68rem; }
+      .status-pill { padding: 0.7vh 1vw; font-size: 0.72rem; }
+      .card { padding: 1.4vh 1.4vw; border-radius: 18px; }
+      .card-title { font-size: 0.95rem; }
+      .ai-answer { font-size: 1.1rem; }
+      .ai-question { font-size: 0.86rem; }
+      .dock-btn { padding: 0.6vh 0.9vw; font-size: 0.74rem; }
+      .cinema-banner { padding: 0.7vh 1.6vw; }
+      .banner-txt { font-size: 1.35rem; }
     }
   </style>
 </head>
@@ -459,6 +510,13 @@
   </div>
 
   <div class="tv-shell">
+    <!-- Optional Cinema Message Banner (?banner=...) -->
+    <div class="cinema-banner" id="love-banner">
+      <span class="banner-heart">❤️</span>
+      <span class="banner-txt" id="love-banner-txt"></span>
+      <span class="banner-heart">❤️</span>
+    </div>
+
     <!-- TOP BAR -->
     <header class="topbar">
       <div class="time-block">
@@ -930,6 +988,9 @@
             if (ev.type === 'init') {
               if (ev.spotlight) renderSpotlight(ev.spotlight, false);
               if (ev.history) renderHistory(ev.history);
+            } else if (ev.type === 'banner') {
+              if (ev.text) { $('love-banner-txt').textContent = ev.text; $('love-banner').classList.add('show'); }
+              else { $('love-banner').classList.remove('show'); }
             } else if (ev.type === 'mode' && ev.mode) {
               setMode(ev.mode);
             } else if (ev.type === 'spotlight') {
@@ -1045,7 +1106,9 @@
         const d = await (await fetch('/api/status')).json();
         const k = d.k2b || {};
         const modelShort = (k.active_model || 'offline').replace('-pt-en', '').toUpperCase();
-        $('brain-pill').textContent = `${modelShort} · ${k.temp_c || '?'}°C`;
+        const pw = k.power || {};
+        const pwTag = pw.profile === 'eco' ? '🍃 ECO' : (pw.profile === 'thermal_guard' ? '🌡️ GUARD' : '⚡ TURBO+');
+        $('brain-pill').textContent = `${modelShort} · ${pwTag} ${pw.freq_mhz || ''}MHz · ${k.temp_c || '?'}°C`;
         const remoteEl = $('remote-url-hint');
         if (remoteEl) remoteEl.textContent = location.origin;
 
@@ -1176,6 +1239,10 @@
     const qp = new URLSearchParams(location.search);
     if (qp.get('mode')) setMode(qp.get('mode'));
     else if (qp.get('focus') === 'k2plus') setMode('oficina');
+    if (qp.get('banner')) {
+      $('love-banner-txt').textContent = qp.get('banner');
+      $('love-banner').classList.add('show');
+    }
     if (qp.get('alert_msg')) {
       renderSpotlight({ state: 'speaking', source: 'hub', question: qp.get('alert_title') || 'Aviso da Casa', answer: qp.get('alert_msg') });
     }
